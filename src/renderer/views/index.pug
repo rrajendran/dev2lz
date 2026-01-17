@@ -1,0 +1,84 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    title Dev2lz - Developer Utilities
+    // Font Awesome for icons
+    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css")
+    link(rel="stylesheet" href="../styles/main.css")
+    link(rel="stylesheet" href="../styles/themes.css")
+  body.theme-light
+    #app
+      // Draggable Title Bar
+      header#titlebar.titlebar
+        .title-left
+          h1.app-title-inline Dev2lz
+        .title-center
+        .title-right
+          button#toggle-sidebar.icon-btn(title="Toggle Sidebar")
+            i.fas.fa-bars
+
+      // Command Palette
+      #command-palette.command-palette
+        .palette-header
+          input#palette-search.palette-search(type="text" placeholder="Search tools... (Cmd/Ctrl+K)")
+        .palette-body
+          #palette-results.palette-results
+
+      // Main Layout
+      .app-container
+        // Sidebar (resizable)
+        aside#sidebar.sidebar
+          .sidebar-header
+            .sidebar-top
+              img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
+              h1.app-title Dev2lz
+              .app-subtitle Developer Utilities
+          .sidebar-content
+            // Favorites Section
+            section.favorites-section
+              h2.section-title
+                span Favorites
+              .favorites-list
+
+            // Categories Section
+            .categories
+              // categories rendered by renderer.js
+
+          // Sidebar resizer
+          .sidebar-resizer#sidebar-resizer
+
+        // Main Content Area
+        main.main-content
+          #tool-area.tool-area
+            .tool-header#tool-header
+              .tool-meta
+                h2#tool-title Welcome to Dev2lz
+                p#tool-desc Select a tool from the sidebar
+              .tool-actions
+                button#run-tool-btn.primary-btn Run
+                button#clear-btn.secondary-btn Clear
+
+            .editor-split
+              .editor-pane#input-pane
+                .editor-header
+                  h3 Input
+                .editor-container(id="input-editor")
+                .editor-status.editor-status-bottom(id="input-status")
+              .split-resizer#split-resizer
+              .editor-pane#output-pane
+                .editor-header
+                  h3 Output
+                .editor-container(id="output-editor")
+                .editor-status.editor-status-bottom(id="output-status")
+
+          // Sidebar hide handle
+          button#hide-sidebar.hidden-btn(title="Hide Sidebar")
+
+      // Status Bar (global)
+      footer#status-bar.status-bar
+
+    // Scripts
+    script(src="../app-state.js")
+    script(src="../renderer.js")

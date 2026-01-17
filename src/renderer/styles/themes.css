@@ -1,0 +1,58 @@
+/* Theme Definitions */
+
+/* Light Theme */
+.theme-light {
+  --bg-color: #ffffff;
+  --text-color: #1a1a1a;
+  --border-color: #e5e5e5;
+  --hover-bg: #f5f5f5;
+  --active-bg: #e8e8e8;
+  --editor-bg: #fafafa;
+  --primary-color: #0066cc;
+  --primary-color-hover: #0052a3;
+  --scrollbar-color: #cccccc;
+  --scrollbar-hover-color: #999999;
+}
+
+/* Dark Theme */
+.theme-dark {
+  --bg-color: #1e1e1e;
+  --text-color: #e0e0e0;
+  --border-color: #333333;
+  --hover-bg: #2a2a2a;
+  --active-bg: #363636;
+  --editor-bg: #252525;
+  --primary-color: #3a8dff;
+  --primary-color-hover: #5ca3ff;
+  --scrollbar-color: #4a4a4a;
+  --scrollbar-hover-color: #666666;
+}
+
+/* Apply theme colors */
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+.sidebar,
+.main-content,
+.status-bar,
+.palette-body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+.simple-editor {
+  background-color: var(--editor-bg);
+  color: var(--text-color);
+}
+
+/* Smooth theme transitions */
+body,
+.sidebar,
+.main-content,
+.status-bar,
+.simple-editor,
+.palette-body {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
