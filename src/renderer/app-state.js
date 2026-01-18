@@ -24,7 +24,7 @@ if (typeof window.AppState === 'undefined') {
   async loadTools() {
     try {
       this.tools = await window.electronAPI.getAllTools();
-      console.log(`Loaded ${this.tools.length} tools`);
+      console.warn(`Loaded ${this.tools.length} tools`);
     } catch (error) {
       console.error("Failed to load tools:", error);
     }

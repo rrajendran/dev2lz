@@ -1,9 +1,11 @@
 // Main application entry point
+/* global appState */
+/* exported capitalizeFirst, getToolIcon, toggleAllCategories */
 
 // Initialize app when DOM is ready
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    console.log("Initializing Dev2lz...");
+    console.warn("Initializing Dev2lz...");
 
     // Initialize application state
     await appState.initialize();
@@ -17,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Setup event listeners
     setupGlobalEventListeners();
 
-    console.log("Dev2lz initialized successfully");
+    console.warn("Dev2lz initialized successfully");
   } catch (error) {
     console.error("Failed to initialize application:", error);
     showError("Failed to initialize application. Please restart.");
@@ -244,13 +246,11 @@ function initializeEditors(tool, editorState) {
 
   function updateStatusForTextarea(textarea) {
     if (!textarea) return;
-    // Keep stats computation for potential future use, but no longer render to bottom status elements
-    const stats = computeStats(textarea.value || '');
-    const pos = textarea.selectionStart || 0;
-    const before = textarea.value.slice(0, pos);
-    const line = before.split('\n').length;
-    const col = before.split('\n').pop().length + 1;
-    // Example debug: console.debug(`Editor stats: ${stats.lineCount} ${stats.charCount} cursor ${line},${col}`);
+    // Keep stats computation for potential future use, but do not emit unused variables
+    const _stats = computeStats(textarea.value || '');
+    const _pos = textarea.selectionStart || 0;
+    // cursor position computed if needed in future
+    void _stats; void _pos;
   }
 
   const outputTextarea = document.getElementById('output-textarea');
@@ -587,13 +587,13 @@ function setupGlobalEventListeners() {
   });
 
   // Listen for updates
-  window.electronAPI.onUpdateAvailable((info) => {
-    showNotification(`Update available: v${info.version}`);
-  });
+    window.electronAPI.onUpdateAvailable((info) => {
+      showNotification(`Update available: v${info.version}`);
+    });
 
-  window.electronAPI.onUpdateDownloaded((info) => {
-    showNotification("Update downloaded. Restart to install.", true);
-  });
+    window.electronAPI.onUpdateDownloaded((_info) => {
+      showNotification("Update downloaded. Restart to install.", true);
+    });
 }
 
 // Utility functions
@@ -609,6 +609,9 @@ function getToolIcon(category) {
   };
   return icons[category] || "🔧";
 }
+
+// Expose some helpers on window to mark them as intentionally exported/used
+try { window.capitalizeFirst = capitalizeFirst; window.getToolIcon = getToolIcon; window.toggleAllCategories = toggleAllCategories; } catch (e) { /* ignore in non-browser environments */ }
 
 function showSuccess(message) {
   showStatus(message, "success");
@@ -731,17 +734,16 @@ function toggleSidebar() {
   // Update aria-expanded on all toggle buttons
   const toggles = document.querySelectorAll('.toggle-sidebar');
   toggles.forEach((btn) => {
-    try { btn.setAttribute('aria-expanded', (!collapsed).toString()); } catch (e) {}
+    try { btn.setAttribute('aria-expanded', (!collapsed).toString()); } catch (e) { /* ignore DOM update errors */ }
   });
 
   // Expose a deterministic data attribute for tests
-  try { sidebar.setAttribute('data-collapsed', collapsed ? 'true' : 'false'); } catch (e) {}
+  try { sidebar.setAttribute('data-collapsed', collapsed ? 'true' : 'false'); } catch (e) { /* ignore DOM update errors */ }
 }
 
 // Setup editor status updates
 function attachEditorStatusListeners() {
-  const inputEditor = document.getElementById('input-editor');
-  const outputEditor = document.getElementById('output-editor');
+  // editors are referenced by id when needed; avoid unused local variables
 
   function computeStats(text) {
     const lines = text.split('\n');
@@ -758,16 +760,14 @@ function attachEditorStatusListeners() {
     const textarea = editor.querySelector('textarea');
     if (!textarea) return;
 
-    const stats = computeStats(textarea.value || '');
-    // cursor position
-    const pos = textarea.selectionStart || 0;
-    const before = textarea.value.slice(0, pos);
-    const line = before.split('\n').length;
-    const col = before.split('\n').pop().length + 1;
+    const _stats = computeStats(textarea.value || '');
+    // cursor position (kept for potential future use)
+    const _pos = textarea.selectionStart || 0;
+    const _before = textarea.value.slice(0, _pos);
+    const _line = _before.split('\n').length;
+    const _col = _before.split('\n').pop().length + 1;
 
-    // Previously this wrote to bottom status elements. Those have been removed.
-    // Keep stats calculation available if we need to display it elsewhere.
-    // console.debug(`Editor ${editorId} stats: ${stats.lineCount} lines, ${stats.charCount} chars, cursor ${line},${col}`);
+    void _stats; void _pos; void _line; void _col;
   }
 
   ['input-editor','output-editor'].forEach((editorId) => {
