@@ -64,9 +64,18 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      - name: Prepare sandbox for Electron (CI)
+        if: runner.os == 'Linux'
+        run: |
+          if [ -f "node_modules/electron/dist/chrome-sandbox" ]; then
+            sudo chown root node_modules/electron/dist/chrome-sandbox || true
+            sudo chmod 4755 node_modules/electron/dist/chrome-sandbox || true
+          fi
+
       - name: Run Playwright E2E tests
         env:
           CI: true
+          ELECTRON_DISABLE_SANDBOX: 1
         run: npx playwright test tests/e2e --reporter=list,html
 
       - name: Upload Playwright HTML report

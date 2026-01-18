@@ -9,7 +9,16 @@ test.describe('Electron App E2E', () => {
 
   test.beforeAll(async () => {
     // Launch the Electron app from the package's main entry
-    app = await electron.launch({ args: ['.'] });
+    // In CI environments we may need to disable the sandbox
+    const launchArgs = ['.'];
+    const launchOptions = { args: launchArgs };
+    // Add no-sandbox flags when running in CI or on Linux runners
+    if (process.env.CI || process.platform === 'linux') {
+      launchOptions.args = ['--no-sandbox', '--disable-setuid-sandbox', '.'];
+      // Ensure electron runs without sandbox restrictions
+      launchOptions.env = Object.assign({}, process.env, { ELECTRON_DISABLE_SANDBOX: '1' });
+    }
+    app = await electron.launch(launchOptions);
     window = await app.firstWindow();
     // Wait for the window to finish loading the renderer
     try {
