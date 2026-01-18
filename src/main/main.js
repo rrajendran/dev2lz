@@ -89,6 +89,17 @@ ipcMain.handle("get-all-tools", async () => {
   }
 });
 
+// Expose canonical categories and display mapping
+ipcMain.handle("get-canonical-categories", async () => {
+  try {
+    const { canonicalCategories, categoryDisplay } = require("../../plugin-manager.js");
+    return { canonicalCategories, categoryDisplay };
+  } catch (error) {
+    console.error("Error getting categories:", error);
+    return { canonicalCategories: [], categoryDisplay: {} };
+  }
+});
+
 // Run a specific tool
 ipcMain.handle("run-tool", async (event, toolId, input) => {
   try {

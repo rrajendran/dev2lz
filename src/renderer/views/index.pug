@@ -12,10 +12,12 @@ html(lang="en")
     link(rel="stylesheet" href="../styles/themes.css")
   body.theme-light
     #app
-      // Draggable Title Bar (no inline title)
+      // Draggable Title Bar
       header#titlebar.titlebar
         .title-left
-          // title removed per request
+          span.app-title-header Dev2lz
+          button#open-settings-btn.icon-btn(title="Settings")
+            i.fas.fa-cog
         .title-center
         .title-right
           button#toggle-sidebar.icon-btn(title="Toggle Sidebar")
@@ -34,9 +36,10 @@ html(lang="en")
         aside#sidebar.sidebar
           .sidebar-header
             .sidebar-top
-              img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
-              h1.app-title Dev2lz
-              .app-subtitle Developer Utilities
+                img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
+                h1.app-title Dev2lz
+                .app-subtitle Developer Utilities
+                button#toggle-sidebar.icon-btn(title="Hide/Show Sidebar")
           .sidebar-content
             // Favorites Section
             section.favorites-section
@@ -59,27 +62,23 @@ html(lang="en")
                 h2#tool-title Welcome to Dev2lz
                 p#tool-desc Select a tool from the sidebar
               .tool-actions
-                button#run-tool-btn.primary-btn Run
-                button#clear-btn.secondary-btn Clear
+                  button#run-tool-btn.primary-btn Run
+                  button#clear-btn.secondary-btn Clear
 
             .editor-split
               .editor-pane#input-pane
                 .editor-header
                   h3 Input
                 .editor-container(id="input-editor")
-                .editor-status.editor-status-bottom(id="input-status")
+              
               .split-resizer#split-resizer
               .editor-pane#output-pane
                 .editor-header
                   h3 Output
                 .editor-container(id="output-editor")
-                .editor-status.editor-status-bottom(id="output-status")
 
-          // Sidebar hide handle
-          button#hide-sidebar.hidden-btn(title="Hide Sidebar")
-
-      // Status Bar (global)
-      footer#status-bar.status-bar
+            #editors
+              // Settings view will be rendered here by JS
 
     // Scripts
     script(src="../app-state.js")

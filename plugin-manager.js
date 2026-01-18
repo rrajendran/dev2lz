@@ -3,6 +3,18 @@ const converters = require("./plugins/converters.js");
 const formatters = require("./plugins/formatters.js");
 const generators = require("./plugins/generators.js");
 const stringTools = require("./plugins/string-tools.js");
+const categoriesMapping = require("./plugins/plugins-categories.json");
+
+// Export canonical category IDs and display mapping for UI consumption
+const canonicalCategories = Array.isArray(categoriesMapping.categories)
+  ? categoriesMapping.categories
+  : Object.keys(categoriesMapping || {});
+
+const categoryDisplay = categoriesMapping.display || {};
+
+function getDisplayName(categoryId) {
+  return categoryDisplay[categoryId] || categoryId;
+}
 
 class PluginManager {
   constructor() {
@@ -58,6 +70,29 @@ class PluginManager {
       throw new Error(`Tool execution failed: ${error}`);
     }
   }
+
+  // Return tools grouped by canonical categories (preserving order)
+  getToolsByCategory() {
+    const groups = {};
+    // initialize with canonical categories in order
+    canonicalCategories.forEach((c) => {
+      groups[c] = [];
+    });
+
+    // Place tools into groups, defaulting to 'uncategorized' if missing
+    this.getAllTools().forEach((tool) => {
+      const key = tool.category || "uncategorized";
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(tool);
+    });
+
+    return groups;
+  }
 }
 
-module.exports = { PluginManager };
+module.exports = {
+  PluginManager,
+  canonicalCategories,
+  categoryDisplay,
+  getDisplayName,
+};

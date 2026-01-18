@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initializeSidebar();
     initializeCommandPalette();
     initializeToolArea();
-    initializeStatusBar();
+    initializeSettingsPage();
 
     // Setup event listeners
     setupGlobalEventListeners();
@@ -23,59 +23,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     showError("Failed to initialize application. Please restart.");
   }
 });
-
-// Initialize sidebar
-function initializeSidebar() {
-  const sidebar = document.getElementById("sidebar");
-  if (!sidebar) return;
-
-  // Render categories
-  const categories = ["converter", "formatter", "generator"];
-  const categoriesContainer = sidebar.querySelector(".categories");
-
-  categories.forEach((category) => {
-    const tools = appState.getToolsByCategory(category);
-    if (tools.length === 0) return;
-
-    const categorySection = document.createElement("div");
-    categorySection.className = "category-section";
-    categorySection.innerHTML = `
-      <div class="category-header">
-        <button class="toggle-category icon-btn" data-category="${category}" aria-expanded="true" title="Collapse/Expand">
-          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
-        </button>
-        <h3 class="category-title">${capitalizeFirst(category)}s</h3>
-      </div>
-      <div class="tools-list" data-category="${category}"></div>
-    `;
-
-    const toolsList = categorySection.querySelector(".tools-list");
-    tools.forEach((tool) => {
-      const toolItem = createToolItem(tool);
-      toolsList.appendChild(toolItem);
-    });
-
-    // Attach a direct click handler for the toggle button
-    const toggleBtn = categorySection.querySelector('.toggle-category');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isHidden = toolsList.style.display === 'none';
-        toolsList.style.display = isHidden ? 'flex' : 'none';
-        const svg = toggleBtn.querySelector('svg.chev');
-        if (svg) {
-          svg.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
-        }
-        toggleBtn.setAttribute('aria-expanded', String(!isHidden));
-      });
-    }
-
-    categoriesContainer.appendChild(categorySection);
-  });
-
-  // Render favorites
-  renderFavorites();
-}
 
 // Create tool item element
 function createToolItem(tool) {
@@ -95,17 +42,19 @@ function createToolItem(tool) {
     </button>
   `;
 
-  item.querySelector(".tool-info").addEventListener("click", () => {
-    selectTool(tool.id);
-  });
+  const info = item.querySelector(".tool-info");
+  if (info) info.addEventListener("click", () => selectTool(tool.id));
 
-  item.querySelector(".favorite-btn").addEventListener("click", async (e) => {
-    e.stopPropagation();
-    const btn = e.target.closest('.favorite-btn');
-    const isFavorite = await appState.toggleFavorite(tool.id);
-    if (btn) btn.classList.toggle("active", isFavorite);
-    renderFavorites();
-  });
+  const favBtn = item.querySelector(".favorite-btn");
+  if (favBtn) {
+    favBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('.favorite-btn');
+      const isFavorite = await appState.toggleFavorite(tool.id);
+      if (btn) btn.classList.toggle("active", isFavorite);
+      renderFavorites();
+    });
+  }
 
   return item;
 }
@@ -117,7 +66,7 @@ function renderFavorites() {
 
   favoritesContainer.innerHTML = "";
 
-  if (appState.favorites.length === 0) {
+  if (!appState || !Array.isArray(appState.favorites) || appState.favorites.length === 0) {
     favoritesContainer.innerHTML = '<div class="empty-state">No favorites yet</div>';
     return;
   }
@@ -131,6 +80,82 @@ function renderFavorites() {
   });
 }
 
+// Initialize sidebar
+function initializeSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  if (!sidebar) return;
+
+  // Fetch canonical categories/display mapping from main process
+  window.electronAPI.getCanonicalCategories().then((res) => {
+    const categories = (res && Array.isArray(res.canonicalCategories))
+      ? res.canonicalCategories
+      : [
+          'case_conversion',
+          'whitespace_and_formatting',
+          'encoding_and_decoding',
+          'character_transformations',
+          'cleanup_and_sanitization',
+          'search_and_replace',
+          'text_numeric',
+          'hashing',
+          'escaping'
+        ];
+
+    // Format category names: remove underscores and capitalize each word
+    const formatCategoryName = (cat) => {
+      return cat.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+    };
+    const categoryDisplay = res && res.categoryDisplay ? res.categoryDisplay : {};
+
+    const categoriesContainer = sidebar.querySelector(".categories");
+
+    categories.forEach((category, index) => {
+      const tools = appState.getToolsByCategory(category);
+      if (tools.length === 0) return;
+
+      const isFirstCategory = index === 0;
+      const categorySection = document.createElement("div");
+      categorySection.className = "category-section";
+      categorySection.innerHTML = `
+      <div class="category-header">
+        <button class="toggle-category icon-btn" data-category="${category}" aria-expanded="${isFirstCategory}" title="Collapse/Expand">
+          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="transform: rotate(${isFirstCategory ? '180deg' : '0deg'})"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
+        <h3 class="category-title">${categoryDisplay[category] || formatCategoryName(category)}</h3>
+      </div>
+      <div class="tools-list" data-category="${category}" style="display: ${isFirstCategory ? 'flex' : 'none'}"></div>
+    `;
+
+      const toolsList = categorySection.querySelector(".tools-list");
+      tools.forEach((tool) => {
+        const toolItem = createToolItem(tool);
+        toolsList.appendChild(toolItem);
+      });
+
+      // Attach a direct click handler for the toggle button
+      const toggleBtn = categorySection.querySelector('.toggle-category');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = toolsList.style.display === 'none';
+          toolsList.style.display = isHidden ? 'flex' : 'none';
+          const svg = toggleBtn.querySelector('svg.chev');
+          if (svg) {
+            svg.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+          }
+          toggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        });
+      }
+
+      categoriesContainer.appendChild(categorySection);
+    });
+
+    // Render favorites
+    renderFavorites();
+  }).catch((err) => {
+    console.warn('Failed to load canonical categories, falling back to built-in list', err);
+  });
+}
 // Select and display a tool
 async function selectTool(toolId) {
   const tool = appState.getToolById(toolId);
@@ -163,8 +188,16 @@ function renderToolInterface(tool) {
   // Populate existing editor containers
   const inputContainer = document.getElementById('input-editor');
   const outputContainer = document.getElementById('output-editor');
-  if (inputContainer) inputContainer.innerHTML = '';
-  if (outputContainer) outputContainer.innerHTML = '';
+  if (inputContainer) {
+    inputContainer.style.display = 'flex';
+    inputContainer.innerHTML = '';
+  }
+  if (outputContainer) {
+    outputContainer.style.display = 'flex';
+    outputContainer.innerHTML = '';
+  }
+  const settingsView = document.getElementById('settings-view');
+  if (settingsView) settingsView.style.display = 'none';
 
   // Initialize editors (Monaco placeholder)
   initializeEditors(tool, editorState);
@@ -209,28 +242,26 @@ function initializeEditors(tool, editorState) {
     return { lineCount, charCount, encoding, spaces };
   }
 
-  function updateStatusForTextarea(textarea, statusId) {
+  function updateStatusForTextarea(textarea) {
     if (!textarea) return;
-    const statusEl = document.getElementById(statusId);
-    if (!statusEl) return;
-
+    // Keep stats computation for potential future use, but no longer render to bottom status elements
     const stats = computeStats(textarea.value || '');
     const pos = textarea.selectionStart || 0;
     const before = textarea.value.slice(0, pos);
     const line = before.split('\n').length;
     const col = before.split('\n').pop().length + 1;
-    statusEl.innerHTML = `Lines: ${stats.lineCount} • Chars: ${stats.charCount} • Cursor: ${line},${col} • Indent: ${stats.spaces} • Encoding: ${stats.encoding}`;
+    // Example debug: console.debug(`Editor stats: ${stats.lineCount} ${stats.charCount} cursor ${line},${col}`);
   }
 
   const outputTextarea = document.getElementById('output-textarea');
   if (inputTextarea) {
-    ['input','click','keyup','select'].forEach(evt => inputTextarea.addEventListener(evt, () => updateStatusForTextarea(inputTextarea,'input-status')));
+    ['input','click','keyup','select'].forEach(evt => inputTextarea.addEventListener(evt, () => updateStatusForTextarea(inputTextarea)));
     // initial
-    setTimeout(() => updateStatusForTextarea(inputTextarea,'input-status'), 50);
+    setTimeout(() => updateStatusForTextarea(inputTextarea), 50);
   }
   if (outputTextarea) {
-    ['input','click','keyup','select'].forEach(evt => outputTextarea.addEventListener(evt, () => updateStatusForTextarea(outputTextarea,'output-status')));
-    setTimeout(() => updateStatusForTextarea(outputTextarea,'output-status'), 50);
+    ['input','click','keyup','select'].forEach(evt => outputTextarea.addEventListener(evt, () => updateStatusForTextarea(outputTextarea)));
+    setTimeout(() => updateStatusForTextarea(outputTextarea), 50);
   }
 }
 
@@ -428,47 +459,83 @@ function initializeToolArea() {
   }
 }
 
-// Initialize status bar
-function initializeStatusBar() {
-  const statusBar = document.getElementById("status-bar");
-  if (!statusBar) return;
-
-  statusBar.innerHTML = `
-    <div class="status-left">
-      <span id="status-message">Ready</span>
-    </div>
-    <div class="status-right">
-      <button id="theme-toggle" class="icon-btn" title="Toggle theme">🌙</button>
-      <button id="vscode-theme-toggle" class="icon-btn" title="Toggle VS Code theme">VS</button>
-      <button id="settings-btn" class="icon-btn" title="Settings">⚙️</button>
-    </div>
-  `;
-
-  // Theme toggle
-  document.getElementById("theme-toggle").addEventListener("click", () => {
-    const newTheme = appState.theme === "dark" ? "light" : "dark";
-    appState.setTheme(newTheme);
-    updateThemeIcon();
-  });
-
-  // VS Code palette toggle
-  const vsBtn = document.getElementById('vscode-theme-toggle');
-  if (vsBtn) {
-    vsBtn.addEventListener('click', () => toggleVSCodeTheme());
+// Initialize settings page
+function initializeSettingsPage() {
+  const settingsBtn = document.getElementById('open-settings-btn');
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', () => showSettingsPage());
   }
-
-  updateThemeIcon();
-  // Apply saved VS Code palette if present
-  applySavedVSCodeTheme();
 }
 
-// Update theme icon
-function updateThemeIcon() {
-  const btn = document.getElementById("theme-toggle");
-  if (!btn) return;
+function showSettingsPage() {
+  const toolArea = document.getElementById('tool-area');
+  if (!toolArea) return;
 
-  btn.textContent = appState.theme === "dark" ? "☀️" : "🌙";
+  const titleEl = document.getElementById('tool-title');
+  const descEl = document.getElementById('tool-desc');
+  if (titleEl) titleEl.textContent = 'Settings';
+  if (descEl) descEl.textContent = 'Configure Dev2lz preferences';
+
+  const inputContainer = document.getElementById('input-editor');
+  const outputContainer = document.getElementById('output-editor');
+  if (inputContainer) inputContainer.style.display = 'none';
+  if (outputContainer) outputContainer.style.display = 'none';
+
+  const editorsContainer = document.getElementById('editors');
+  if (editorsContainer) {
+    let settingsView = document.getElementById('settings-view');
+    if (!settingsView) {
+      settingsView = document.createElement('div');
+      settingsView.id = 'settings-view';
+      settingsView.className = 'settings-view';
+      editorsContainer.appendChild(settingsView);
+    }
+    settingsView.style.display = 'block';
+    settingsView.innerHTML = `
+      <div class="settings-section">
+        <h3>Appearance</h3>
+        <div class="setting-item">
+          <label>Theme</label>
+          <div class="setting-controls">
+            <button id="theme-toggle" class="btn">Toggle Theme: <span id="theme-label">${appState.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>VS Code Theme</label>
+          <div class="setting-controls">
+            <button id="vscode-theme-toggle" class="btn">Toggle VS Code Theme</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>About</h3>
+        <div class="setting-item">
+          <label>Version</label>
+          <div class="setting-value">1.0.0</div>
+        </div>
+      </div>
+    `;
+
+    const themeToggle = settingsView.querySelector('#theme-toggle');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        const newTheme = appState.theme === 'dark' ? 'light' : 'dark';
+        appState.setTheme(newTheme);
+        const label = settingsView.querySelector('#theme-label');
+        if (label) label.textContent = newTheme === 'dark' ? 'Dark' : 'Light';
+      });
+    }
+
+    const vsBtn = settingsView.querySelector('#vscode-theme-toggle');
+    if (vsBtn) {
+      vsBtn.addEventListener('click', () => toggleVSCodeTheme());
+    }
+
+    applySavedVSCodeTheme();
+  }
 }
+
+
 
 // VS Code palette toggle
 async function applySavedVSCodeTheme() {
@@ -659,11 +726,7 @@ function setupSplitResizer() {
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
-  const isHidden = sidebar.style.display === 'none';
-  sidebar.style.display = isHidden ? 'flex' : 'none';
-  // adjust hidden button position
-  const hideBtn = document.getElementById('hide-sidebar');
-  if (hideBtn) hideBtn.style.left = isHidden ? '280px' : '0px';
+  sidebar.classList.toggle('collapsed');
 }
 
 // Setup editor status updates
@@ -680,10 +743,9 @@ function attachEditorStatusListeners() {
     return { lineCount, charCount, encoding, spaces };
   }
 
-  function updateStatus(editorId, statusId) {
+  function updateStatus(editorId) {
     const editor = document.getElementById(editorId);
-    const status = document.getElementById(statusId);
-    if (!editor || !status) return;
+    if (!editor) return;
     const textarea = editor.querySelector('textarea');
     if (!textarea) return;
 
@@ -694,17 +756,19 @@ function attachEditorStatusListeners() {
     const line = before.split('\n').length;
     const col = before.split('\n').pop().length + 1;
 
-    status.innerHTML = `Lines: ${stats.lineCount} • Chars: ${stats.charCount} • Cursor: ${line},${col} • Indent: ${stats.spaces} • Encoding: ${stats.encoding}`;
+    // Previously this wrote to bottom status elements. Those have been removed.
+    // Keep stats calculation available if we need to display it elsewhere.
+    // console.debug(`Editor ${editorId} stats: ${stats.lineCount} lines, ${stats.charCount} chars, cursor ${line},${col}`);
   }
 
-  [ ['input-editor','input-status'], ['output-editor','output-status'] ].forEach(([editorId,statusId]) => {
+  ['input-editor','output-editor'].forEach((editorId) => {
     const editor = document.getElementById(editorId);
     if (!editor) return;
-    editor.addEventListener('input', () => updateStatus(editorId,statusId));
-    editor.addEventListener('click', () => updateStatus(editorId,statusId));
-    editor.addEventListener('keyup', () => updateStatus(editorId,statusId));
+    editor.addEventListener('input', () => updateStatus(editorId));
+    editor.addEventListener('click', () => updateStatus(editorId));
+    editor.addEventListener('keyup', () => updateStatus(editorId));
     // initial
-    setTimeout(() => updateStatus(editorId,statusId), 200);
+    setTimeout(() => updateStatus(editorId), 200);
   });
 }
 

@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const uuidGenerator = {
   id: "uuid-generator",
   name: "UUID Generator",
-  category: "generator",
+  category: "text_numeric",
   description: "Generate UUIDs (v4)",
   inputs: [{ name: "count", type: "number" }],
   outputs: [{ name: "uuids", type: "array" }],
@@ -18,7 +18,7 @@ const uuidGenerator = {
 const nanoidGenerator = {
   id: "nanoid-generator",
   name: "NanoID Generator",
-  category: "generator",
+  category: "text_numeric",
   description: "Generate NanoIDs",
   inputs: [
     { name: "count", type: "number" },
@@ -37,7 +37,7 @@ const nanoidGenerator = {
 const jwtGenerator = {
   id: "jwt-generator",
   name: "JWT Generator",
-  category: "generator",
+  category: "encoding_and_decoding",
   description: "Generate and decode JWT tokens",
   inputs: [
     { name: "payload", type: "object" },
@@ -66,7 +66,7 @@ const jwtGenerator = {
 const jwtDecoder = {
   id: "jwt-decoder",
   name: "JWT Decoder",
-  category: "generator",
+  category: "encoding_and_decoding",
   description: "Decode JWT tokens",
   inputs: [{ name: "token", type: "string" }],
   outputs: [
@@ -93,7 +93,7 @@ const jwtDecoder = {
 const hashGenerator = {
   id: "hash-generator",
   name: "Hash Generator",
-  category: "generator",
+  category: "hashing",
   description: "Generate hash values (MD5, SHA1, SHA256, SHA512)",
   inputs: [
     { name: "text", type: "string" },
@@ -110,7 +110,7 @@ const hashGenerator = {
 const passwordGenerator = {
   id: "password-generator",
   name: "Password Generator",
-  category: "generator",
+  category: "text_numeric",
   description: "Generate secure random passwords",
   inputs: [
     { name: "length", type: "number" },
@@ -144,7 +144,7 @@ const passwordGenerator = {
 const loremIpsumGenerator = {
   id: "lorem-ipsum",
   name: "Lorem Ipsum Generator",
-  category: "generator",
+  category: "text_numeric",
   description: "Generate Lorem Ipsum placeholder text",
   inputs: [
     { name: "paragraphs", type: "number" },

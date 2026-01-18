@@ -12,6 +12,18 @@
   --primary-color-hover: #0052a3;
   --scrollbar-color: #cccccc;
   --scrollbar-hover-color: #999999;
+  /* Mirror VS Code palette so theme classes define same vars */
+  --vscode-bg: #ffffff;
+  --vscode-panel: #f3f3f3;
+  --vscode-side: #f3f3f3;
+  --vscode-editor-bg: #ffffff;
+  --vscode-foreground: #1e1e1e;
+  --vscode-muted: #6b6b6b;
+  --vscode-accent: #007acc;
+  --vscode-hover: rgba(0,0,0,0.03);
+  --vscode-active: rgba(0,122,204,0.08);
+  --vscode-border: #e1e1e1;
+  --vscode-scroll: rgba(0,0,0,0.06);
 }
 
 /* Dark Theme */
@@ -26,6 +38,18 @@
   --primary-color-hover: #5ca3ff;
   --scrollbar-color: #4a4a4a;
   --scrollbar-hover-color: #666666;
+  /* Mirror VS Code palette so theme classes define same vars */
+  --vscode-bg: #1e1e1e;
+  --vscode-panel: #252526;
+  --vscode-side: #252526;
+  --vscode-editor-bg: #1e1e1e;
+  --vscode-foreground: #d4d4d4;
+  --vscode-muted: #9a9a9a;
+  --vscode-accent: #007acc;
+  --vscode-hover: rgba(255,255,255,0.03);
+  --vscode-active: rgba(0,122,204,0.15);
+  --vscode-border: #3c3c3c;
+  --vscode-scroll: rgba(255,255,255,0.06);
 }
 
 /* VS Code style palettes */

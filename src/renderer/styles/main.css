@@ -67,6 +67,11 @@ body {
 .titlebar .title-left { display:flex; align-items:center; gap:8px; }
 .titlebar .title-right { margin-left: auto; -webkit-app-region: no-drag; }
 .titlebar .dock-icon { width:20px; height:20px; }
+.titlebar .app-title-header {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vscode-foreground);
+}
 
 /* macOS traffic buttons (close/minimize/zoom) live in the left title area.
    Add padding so content doesn't sit under them and hide the inline title when
@@ -601,4 +606,67 @@ button {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-hover-color);
+}
+
+/* Settings View */
+.settings-view {
+  display: none;
+  padding: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+  overflow-y: auto;
+}
+
+.settings-section {
+  margin-bottom: 32px;
+}
+
+.settings-section h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--vscode-foreground);
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--vscode-border);
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.setting-item label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vscode-foreground);
+}
+
+.setting-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.setting-value {
+  font-size: 13px;
+  color: var(--vscode-muted);
+}
+
+.settings-view .btn {
+  padding: 6px 12px;
+  background: var(--vscode-accent);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: opacity 0.2s;
+}
+
+.settings-view .btn:hover {
+  opacity: 0.85;
 }

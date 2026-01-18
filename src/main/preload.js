@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Tools API
   getAllTools: () => ipcRenderer.invoke("get-all-tools"),
   runTool: (toolId, input) => ipcRenderer.invoke("run-tool", toolId, input),
+  // Categories API
+  getCanonicalCategories: () => ipcRenderer.invoke("get-canonical-categories"),
 
   // Theme API
   getTheme: () => ipcRenderer.invoke("get-theme"),

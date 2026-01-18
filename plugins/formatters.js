@@ -3,7 +3,7 @@ const xmlFormatter = require("xml-formatter");
 const jsonFormatter = {
   id: "json-formatter",
   name: "JSON Formatter",
-  category: "formatter",
+  category: "whitespace_and_formatting",
   description: "Format and validate JSON",
   inputs: [{ name: "json", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
@@ -25,7 +25,7 @@ const jsonFormatter = {
 const xmlFormatterTool = {
   id: "xml-formatter",
   name: "XML Formatter",
-  category: "formatter",
+  category: "whitespace_and_formatting",
   description: "Format and beautify XML",
   inputs: [{ name: "xml", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
@@ -48,7 +48,7 @@ const xmlFormatterTool = {
 const sqlFormatter = {
   id: "sql-formatter",
   name: "SQL Formatter",
-  category: "formatter",
+  category: "whitespace_and_formatting",
   description: "Format SQL queries",
   inputs: [{ name: "sql", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
@@ -96,7 +96,7 @@ const sqlFormatter = {
 const htmlFormatter = {
   id: "html-formatter",
   name: "HTML Formatter",
-  category: "formatter",
+  category: "whitespace_and_formatting",
   description: "Format and beautify HTML",
   inputs: [{ name: "html", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
@@ -136,7 +136,7 @@ const htmlFormatter = {
 const markdownFormatter = {
   id: "markdown-formatter",
   name: "Markdown Formatter",
-  category: "formatter",
+  category: "whitespace_and_formatting",
   description: "Format Markdown text",
   inputs: [{ name: "markdown", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
