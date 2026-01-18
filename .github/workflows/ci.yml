@@ -28,7 +28,8 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p tmp/reports
-          npx eslint "src/**/*.js" -f json -o tmp/reports/eslint-report.json || true
+          # npx eslint "src/**/*.js" -f json -o tmp/reports/eslint-report.json || true
+          npm run lint -f json -o tmp/reports/eslint-report.json || true
 
       - name: Upload ESLint report
         if: always()
@@ -39,7 +40,7 @@ jobs:
           retention-days: 7
 
       - name: Run unit tests
-        run: npm test
+        run: npm run test
 
       - name: Upload coverage
         if: steps.upload-coverage.outcome == 'success' || always()
