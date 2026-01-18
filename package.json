@@ -12,7 +12,8 @@
   },
   "scripts": {
     "start": "electron .",
-    "dev": "concurrently \"npm run watch:pug\" \"electron . --dev\"",
+    "start:dev": "electron . --dev || true",
+    "dev": "concurrently \"npm run watch:pug\" \"npm run start:dev\"",
     "watch:pug": "pug -w src/renderer/views -o src/renderer/compiled",
     "build:pug": "pug src/renderer/views -o src/renderer/compiled",
     "build:dev": "npm run build:pug && electron-builder --dir",

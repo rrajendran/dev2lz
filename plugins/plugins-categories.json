@@ -1,4 +1,10 @@
 {
+  "structure_conversion": [
+    "JSON to YAML",
+    "YAML to JSON",
+    "JSON to XML",
+    "XML to JSON"
+  ],
   "case_conversion": [
     "Lowercase",
     "Uppercase",

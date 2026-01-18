@@ -4,7 +4,7 @@ const { xml2json, json2xml } = require("xml-js");
 const jsonToYaml = {
   id: "json-to-yaml",
   name: "JSON to YAML",
-  category: "encoding_and_decoding",
+  category: "structure_conversion",
   description: "Convert JSON to YAML format",
   inputs: [{ name: "json", type: "string" }],
   outputs: [{ name: "yaml", type: "string" }],
@@ -17,7 +17,7 @@ const jsonToYaml = {
 const yamlToJson = {
   id: "yaml-to-json",
   name: "YAML to JSON",
-  category: "encoding_and_decoding",
+  category: "structure_conversion",
   description: "Convert YAML to JSON format",
   inputs: [{ name: "yaml", type: "string" }],
   outputs: [{ name: "json", type: "string" }],
@@ -30,7 +30,7 @@ const yamlToJson = {
 const jsonToXml = {
   id: "json-to-xml",
   name: "JSON to XML",
-  category: "encoding_and_decoding",
+  category: "structure_conversion",
   description: "Convert JSON to XML format",
   inputs: [{ name: "json", type: "string" }],
   outputs: [{ name: "xml", type: "string" }],
@@ -44,7 +44,7 @@ const jsonToXml = {
 const xmlToJson = {
   id: "xml-to-json",
   name: "XML to JSON",
-  category: "encoding_and_decoding",
+  category: "structure_conversion",
   description: "Convert XML to JSON format",
   inputs: [{ name: "xml", type: "string" }],
   outputs: [{ name: "json", type: "string" }],
@@ -83,7 +83,6 @@ const base64Decode = {
 const caseConverter = {
   id: "case-converter",
   name: "Case Converter",
-  category: "case_conversion",
   description: "Convert text between different cases",
   inputs: [
     { name: "text", type: "string" },

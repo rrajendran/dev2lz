@@ -177,13 +177,20 @@ app.whenReady().then(() => {
   createWindow();
   configureAutoUpdater();
 
-  // Set dock icon on macOS if available
-  if (process.platform === 'darwin') {
+  // Set dock icon on macOS if available (only when app is packaged)
+  if (process.platform === 'darwin' && app.isPackaged) {
     try {
       const dockIconPath = path.join(__dirname, '..', '..', 'assets', 'icons', 'mac', 'icon.icns');
+      const { nativeImage } = require('electron');
       const fs = require('fs');
       if (fs.existsSync(dockIconPath)) {
-        app.dock.setIcon(dockIconPath);
+        const img = nativeImage.createFromPath(dockIconPath);
+        const isEmpty = (typeof img.isEmpty === 'function') ? img.isEmpty() : !!img.isEmpty;
+        if (!isEmpty) {
+          app.dock.setIcon(img);
+        } else {
+          console.warn('Dock icon exists but failed to load image from', dockIconPath);
+        }
       }
     } catch (err) {
       console.warn('Failed to set dock icon:', err);
