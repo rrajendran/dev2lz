@@ -1,1 +1,1 @@
-npx electron-icon-builder --input=assets/icon-dark.png  --output=./assets/icons
+npx electron-icon-builder --input=assets/icon-light.png  --output=./assets
