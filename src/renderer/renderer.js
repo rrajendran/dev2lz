@@ -41,7 +41,9 @@ function initializeSidebar() {
     categorySection.className = "category-section";
     categorySection.innerHTML = `
       <div class="category-header">
-        <button class="toggle-category icon-btn" data-category="${category}"><i class="fas fa-chevron-down"></i></button>
+        <button class="toggle-category icon-btn" data-category="${category}" aria-expanded="true" title="Collapse/Expand">
+          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
         <h3 class="category-title">${capitalizeFirst(category)}s</h3>
       </div>
       <div class="tools-list" data-category="${category}"></div>
@@ -60,8 +62,11 @@ function initializeSidebar() {
         e.stopPropagation();
         const isHidden = toolsList.style.display === 'none';
         toolsList.style.display = isHidden ? 'flex' : 'none';
-        const icon = toggleBtn.querySelector('i');
-        if (icon) { icon.classList.toggle('fa-chevron-down', isHidden); icon.classList.toggle('fa-chevron-right', !isHidden); }
+        const svg = toggleBtn.querySelector('svg.chev');
+        if (svg) {
+          svg.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+        toggleBtn.setAttribute('aria-expanded', String(!isHidden));
       });
     }
 
@@ -434,6 +439,7 @@ function initializeStatusBar() {
     </div>
     <div class="status-right">
       <button id="theme-toggle" class="icon-btn" title="Toggle theme">🌙</button>
+      <button id="vscode-theme-toggle" class="icon-btn" title="Toggle VS Code theme">VS</button>
       <button id="settings-btn" class="icon-btn" title="Settings">⚙️</button>
     </div>
   `;
@@ -445,7 +451,15 @@ function initializeStatusBar() {
     updateThemeIcon();
   });
 
+  // VS Code palette toggle
+  const vsBtn = document.getElementById('vscode-theme-toggle');
+  if (vsBtn) {
+    vsBtn.addEventListener('click', () => toggleVSCodeTheme());
+  }
+
   updateThemeIcon();
+  // Apply saved VS Code palette if present
+  applySavedVSCodeTheme();
 }
 
 // Update theme icon
@@ -454,6 +468,43 @@ function updateThemeIcon() {
   if (!btn) return;
 
   btn.textContent = appState.theme === "dark" ? "☀️" : "🌙";
+}
+
+// VS Code palette toggle
+async function applySavedVSCodeTheme() {
+  try {
+    const settings = await window.electronAPI.getSettings();
+    const vscodeTheme = settings && settings.vscodeTheme ? settings.vscodeTheme : null;
+    if (vscodeTheme) {
+      document.body.classList.remove('vscode-dark','vscode-light');
+      document.body.classList.add(vscodeTheme === 'dark' ? 'vscode-dark' : 'vscode-light');
+    }
+    updateVSCodeToggleLabel();
+  } catch (err) {
+    console.warn('Failed to apply saved VS Code theme', err);
+  }
+}
+
+function updateVSCodeToggleLabel() {
+  const btn = document.getElementById('vscode-theme-toggle');
+  if (!btn) return;
+  const isDark = document.body.classList.contains('vscode-dark');
+  btn.textContent = isDark ? 'VS-dark' : 'VS-light';
+}
+
+async function toggleVSCodeTheme() {
+  const btn = document.getElementById('vscode-theme-toggle');
+  if (!btn) return;
+  const isDark = document.body.classList.contains('vscode-dark');
+  const newTheme = isDark ? 'light' : 'dark';
+  document.body.classList.remove('vscode-dark','vscode-light');
+  document.body.classList.add(newTheme === 'dark' ? 'vscode-dark' : 'vscode-light');
+  updateVSCodeToggleLabel();
+  try {
+    await window.electronAPI.updateSettings({ vscodeTheme: newTheme });
+  } catch (err) {
+    console.warn('Failed to persist VS Code theme setting', err);
+  }
 }
 
 // Setup global event listeners

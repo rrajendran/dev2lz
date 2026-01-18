@@ -28,6 +28,60 @@
   --scrollbar-hover-color: #666666;
 }
 
+/* VS Code style palettes */
+.vscode-dark {
+  --vscode-bg: #1e1e1e;
+  --vscode-panel: #252526;
+  --vscode-side: #252526;
+  --vscode-editor-bg: #1e1e1e;
+  --vscode-foreground: #d4d4d4;
+  --vscode-muted: #9a9a9a;
+  --vscode-accent: #007acc;
+  --vscode-hover: rgba(255,255,255,0.03);
+  --vscode-active: rgba(0,122,204,0.15);
+  --vscode-border: #3c3c3c;
+  --vscode-scroll: rgba(255,255,255,0.06);
+  /* app-specific overrides */
+  --app-title-color: var(--vscode-foreground);
+  --app-subtitle-color: var(--vscode-muted);
+  --status-bar-bg: var(--vscode-panel);
+  --status-bar-color: var(--vscode-foreground);
+}
+
+.vscode-light {
+  --vscode-bg: #ffffff;
+  --vscode-panel: #f3f3f3;
+  --vscode-side: #f3f3f3;
+  --vscode-editor-bg: #ffffff;
+  --vscode-foreground: #1e1e1e;
+  --vscode-muted: #6b6b6b;
+  --vscode-accent: #007acc;
+  --vscode-hover: rgba(0,0,0,0.03);
+  --vscode-active: rgba(0,122,204,0.08);
+  --vscode-border: #e1e1e1;
+  --vscode-scroll: rgba(0,0,0,0.06);
+  /* app-specific overrides */
+  --app-title-color: var(--vscode-foreground);
+  --app-subtitle-color: var(--vscode-muted);
+  --status-bar-bg: var(--vscode-panel);
+  --status-bar-color: var(--vscode-foreground);
+}
+
+/* Ensure the status bar uses the correct colors for each theme */
+.vscode-dark .status-bar,
+.theme-dark .status-bar {
+  background-color: var(--status-bar-bg, var(--vscode-panel));
+  color: var(--status-bar-color, var(--vscode-foreground));
+  border-top-color: var(--vscode-border);
+}
+
+.vscode-light .status-bar,
+.theme-light .status-bar {
+  background-color: var(--status-bar-bg, var(--vscode-panel));
+  color: var(--status-bar-color, var(--vscode-foreground));
+  border-top-color: var(--vscode-border);
+}
+
 /* Apply theme colors */
 body {
   background-color: var(--bg-color);
@@ -55,4 +109,45 @@ body,
 .simple-editor,
 .palette-body {
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* High-specificity fallbacks: ensure status bar matches the active vscode/theme class */
+body.vscode-dark .status-bar,
+body.theme-dark .status-bar {
+  background-color: var(--vscode-panel) !important;
+  color: var(--vscode-foreground) !important;
+  border-top-color: var(--vscode-border) !important;
+}
+
+body.vscode-light .status-bar,
+body.theme-light .status-bar {
+  background-color: var(--vscode-panel) !important;
+  color: var(--vscode-foreground) !important;
+  border-top-color: var(--vscode-border) !important;
+}
+
+/* Ensure editor bottom status matches theme */
+body.vscode-dark .editor-status-bottom,
+body.theme-dark .editor-status-bottom {
+  background-color: var(--vscode-editor-bg) !important;
+  color: var(--vscode-foreground) !important;
+  border-top-color: var(--vscode-border) !important;
+}
+
+body.vscode-light .editor-status-bottom,
+body.theme-light .editor-status-bottom {
+  background-color: var(--vscode-editor-bg) !important;
+  color: var(--vscode-foreground) !important;
+  border-top-color: var(--vscode-border) !important;
+}
+
+/* Ensure sidebar title color follows the theme */
+body.vscode-dark .sidebar .app-title,
+body.theme-dark .sidebar .app-title {
+  color: var(--vscode-foreground) !important;
+}
+
+body.vscode-light .sidebar .app-title,
+body.theme-light .sidebar .app-title {
+  color: var(--vscode-foreground) !important;
 }

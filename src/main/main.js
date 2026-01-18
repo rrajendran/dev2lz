@@ -166,6 +166,19 @@ app.whenReady().then(() => {
   createWindow();
   configureAutoUpdater();
 
+  // Set dock icon on macOS if available
+  if (process.platform === 'darwin') {
+    try {
+      const dockIconPath = path.join(__dirname, '..', '..', 'assets', 'icons', 'mac', 'icon.icns');
+      const fs = require('fs');
+      if (fs.existsSync(dockIconPath)) {
+        app.dock.setIcon(dockIconPath);
+      }
+    } catch (err) {
+      console.warn('Failed to set dock icon:', err);
+    }
+  }
+
   app.on("activate", () => {
     // On macOS, re-create window when dock icon is clicked
     if (BrowserWindow.getAllWindows().length === 0) {

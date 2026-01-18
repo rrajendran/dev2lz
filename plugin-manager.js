@@ -2,6 +2,7 @@ const path = require("path");
 const converters = require("./plugins/converters.js");
 const formatters = require("./plugins/formatters.js");
 const generators = require("./plugins/generators.js");
+const stringTools = require("./plugins/string-tools.js");
 
 class PluginManager {
   constructor() {
@@ -21,6 +22,11 @@ class PluginManager {
 
     // Register generators
     Object.values(generators).forEach((tool) => {
+      this.registerTool(tool);
+    });
+
+    // Register string tools
+    Object.values(stringTools).forEach((tool) => {
       this.registerTool(tool);
     });
   }
