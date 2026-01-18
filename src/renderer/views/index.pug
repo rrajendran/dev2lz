@@ -12,16 +12,11 @@ html(lang="en")
     link(rel="stylesheet" href="../styles/themes.css")
   body.theme-light
     #app
-      // Draggable Title Bar
+      // Draggable Title Bar (minimal)
       header#titlebar.titlebar
         .title-left
-          span.app-title-header Dev2lz
-          button#open-settings-btn.icon-btn(title="Settings")
-            i.fas.fa-cog
         .title-center
         .title-right
-          button#toggle-sidebar-title.icon-btn.toggle-sidebar(title="Toggle Sidebar" aria-expanded="true")
-            i.fas.fa-bars
 
       // Command Palette
       #command-palette.command-palette
@@ -33,13 +28,22 @@ html(lang="en")
       // Main Layout
       .app-container
         // Sidebar (resizable)
-        aside#sidebar.sidebar
+        aside#sidebar.sidebar(data-collapsed="false")
           .sidebar-header
-            .sidebar-top
-                img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
-                h1.app-title Dev2lz
-                .app-subtitle Developer Utilities
-                button#toggle-sidebar-side.icon-btn.toggle-sidebar(title="Hide/Show Sidebar" aria-expanded="true")
+                .sidebar-top
+                  img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
+                  h1.app-title Dev2lz
+                  p.app-subtitle Developer Utilities
+                  // Settings placed under Developer Utilities
+                  .settings-container
+                      // Settings button opens settings panel (no anchor to avoid navigation)
+                      button#open-settings-btn.icon-btn(title="Settings")
+                        i.fas.fa-cog
+                // Sidebar toggle with visible label (outside sidebar-top so it stays visible when collapsed)
+                .sidebar-toggle-row
+                  button#toggle-sidebar-side.icon-btn.toggle-sidebar(title="Toggle Sidebar" aria-expanded="true")
+                    i.fas.fa-bars
+                  span.toggle-label Toggle Sidebar
           .sidebar-content
             // Favorites Section
             section.favorites-section
@@ -78,7 +82,9 @@ html(lang="en")
                 .editor-container(id="output-editor")
 
             #editors
-              // Settings view will be rendered here by JS
+              // Settings view is a separate template; keep it hidden on the main page
+              #settings-wrapper(style="display:none")
+                include settings-partial.pug
 
     // Scripts
     script(src="../app-state.js")

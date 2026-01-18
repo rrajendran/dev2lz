@@ -26,6 +26,59 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 });
 
+// Diagnostic: provide a safe global reference if some inline handler expects `dragEvent`
+try {
+  if (typeof window !== 'undefined' && typeof window.dragEvent === 'undefined') {
+    // Define a harmless placeholder so references to `dragEvent` do not throw
+    Object.defineProperty(window, 'dragEvent', {
+      configurable: true,
+      enumerable: false,
+      get() { return null; },
+    });
+  }
+} catch (e) {
+  // ignore silently if environment doesn't allow window writes
+}
+
+// Additional defensive getter: ensure unguarded references to `dragEvent` don't throw
+try {
+  if (typeof window !== 'undefined' && typeof window.dragEvent === 'undefined') {
+    Object.defineProperty(window, 'dragEvent', {
+      configurable: true,
+      enumerable: false,
+      get() { return null; },
+    });
+  }
+} catch (e) {
+  // noop
+}
+
+// Diagnostic: capture uncaught errors and log stack traces for easier debugging
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', (ev) => {
+    try {
+      if (ev && ev.error) {
+        console.warn('Global error captured:', ev.error, ev.error.stack || ev.error.message || ev.message);
+      } else {
+        console.warn('Global error captured:', ev.message || ev);
+      }
+    } catch (e) {
+      console.warn('Failed to log global error', e);
+    }
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    try {
+      if (ev && ev.reason) {
+        console.warn('Unhandled rejection captured:', ev.reason, ev.reason.stack || ev.reason.message || ev);
+      } else {
+        console.warn('Unhandled rejection captured:', ev);
+      }
+    } catch (e) {
+      console.warn('Failed to log unhandled rejection', e);
+    }
+  });
+}
+
 // Create tool item element
 function createToolItem(tool) {
   const item = document.createElement("div");
@@ -60,6 +113,9 @@ function createToolItem(tool) {
 
   return item;
 }
+
+// Saved nodes when hiding tool UI for settings
+// NOTE: No longer using DOM removal/restoration - just toggling display styles now
 
 // Render favorites section
 function renderFavorites() {
@@ -181,6 +237,9 @@ function renderToolInterface(tool) {
 
   const editorState = appState.getEditorState(tool.id);
 
+  // Switch to index view (shows editors, run/clear buttons)
+  showIndexView();
+
   // Update header/meta
   const titleEl = document.getElementById('tool-title');
   const descEl = document.getElementById('tool-desc');
@@ -190,16 +249,8 @@ function renderToolInterface(tool) {
   // Populate existing editor containers
   const inputContainer = document.getElementById('input-editor');
   const outputContainer = document.getElementById('output-editor');
-  if (inputContainer) {
-    inputContainer.style.display = 'flex';
-    inputContainer.innerHTML = '';
-  }
-  if (outputContainer) {
-    outputContainer.style.display = 'flex';
-    outputContainer.innerHTML = '';
-  }
-  const settingsView = document.getElementById('settings-view');
-  if (settingsView) settingsView.style.display = 'none';
+  if (inputContainer) inputContainer.innerHTML = '';
+  if (outputContainer) outputContainer.innerHTML = '';
 
   // Initialize editors (Monaco placeholder)
   initializeEditors(tool, editorState);
@@ -207,12 +258,8 @@ function renderToolInterface(tool) {
   // Wire action buttons that are part of the persistent header
   const runBtn = document.getElementById('run-tool-btn');
   const clearBtn = document.getElementById('clear-btn');
-  if (runBtn) {
-    runBtn.onclick = () => runCurrentTool();
-  }
-  if (clearBtn) {
-    clearBtn.onclick = () => clearEditors();
-  }
+  if (runBtn) runBtn.onclick = () => runCurrentTool();
+  if (clearBtn) clearBtn.onclick = () => clearEditors();
 }
 
 // Initialize editors (Monaco placeholder)
@@ -435,10 +482,168 @@ function filterTools(query) {
   renderPaletteTools(query);
 }
 
-// Initialize tool area
+// ============================================================================
+// VIEW ORCHESTRATION - Separate handlers for index page vs settings page
+// ============================================================================
+
+// Show the index page view (tools/conversions)
+function showIndexView() {
+  console.log('showIndexView() called');
+  
+  // Hide settings
+  const settingsWrapper = document.getElementById('settings-wrapper');
+  if (settingsWrapper) {
+    settingsWrapper.style.display = 'none';
+    console.log('Hidden settings-wrapper, display:', window.getComputedStyle(settingsWrapper).display);
+  } else {
+    console.warn('settings-wrapper NOT FOUND');
+  }
+
+  // Show editor-split
+  const editorSplit = document.querySelector('.editor-split');
+  if (editorSplit) {
+    editorSplit.style.display = '';
+    console.log('Shown editor-split, display:', window.getComputedStyle(editorSplit).display);
+  } else {
+    console.warn('editor-split NOT FOUND');
+  }
+
+  // Show run/clear buttons
+  const runBtn = document.getElementById('run-tool-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const toolActions = document.querySelector('.tool-actions');
+  if (runBtn) {
+    runBtn.style.display = '';
+    console.log('Shown run button, display:', window.getComputedStyle(runBtn).display);
+  } else {
+    console.warn('run-tool-btn NOT FOUND');
+  }
+  if (clearBtn) {
+    clearBtn.style.display = '';
+    console.log('Shown clear button, display:', window.getComputedStyle(clearBtn).display);
+  } else {
+    console.warn('clear-btn NOT FOUND');
+  }
+  if (toolActions) {
+    toolActions.style.display = '';
+    console.log('Shown tool-actions, display:', window.getComputedStyle(toolActions).display);
+  } else {
+    console.warn('tool-actions NOT FOUND');
+  }
+
+  // Show input/output panes (not needed since editor-split shows them)
+  const inputPane = document.getElementById('input-pane');
+  const outputPane = document.getElementById('output-pane');
+  if (inputPane) {
+    inputPane.style.display = '';
+    console.log('Input pane display:', window.getComputedStyle(inputPane).display);
+  } else {
+    console.warn('input-pane NOT FOUND');
+  }
+  if (outputPane) {
+    outputPane.style.display = '';
+    console.log('Output pane display:', window.getComputedStyle(outputPane).display);
+  } else {
+    console.warn('output-pane NOT FOUND');
+  }
+}
+
+// Show the settings page view
+function showSettingsView() {
+  console.log('showSettingsView() called');
+  
+  // Hide editor-split
+  const editorSplit = document.querySelector('.editor-split');
+  if (editorSplit) {
+    editorSplit.style.display = 'none';
+    console.log('Hidden editor-split, display:', window.getComputedStyle(editorSplit).display);
+  } else {
+    console.warn('editor-split NOT FOUND');
+  }
+
+  // Hide run/clear buttons
+  const runBtn = document.getElementById('run-tool-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const toolActions = document.querySelector('.tool-actions');
+  if (runBtn) {
+    runBtn.style.display = 'none';
+    console.log('Hidden run button, display:', window.getComputedStyle(runBtn).display);
+  } else {
+    console.warn('run-tool-btn NOT FOUND');
+  }
+  if (clearBtn) {
+    clearBtn.style.display = 'none';
+    console.log('Hidden clear button, display:', window.getComputedStyle(clearBtn).display);
+  } else {
+    console.warn('clear-btn NOT FOUND');
+  }
+  if (toolActions) {
+    toolActions.style.display = 'none';
+    console.log('Hidden tool-actions, display:', window.getComputedStyle(toolActions).display);
+  } else {
+    console.warn('tool-actions NOT FOUND');
+  }
+
+  // Show settings wrapper
+  const settingsWrapper = document.getElementById('settings-wrapper');
+  if (settingsWrapper) {
+    settingsWrapper.style.display = 'block';
+    console.log('Shown settings-wrapper, display:', window.getComputedStyle(settingsWrapper).display);
+    console.log('settings-wrapper visibility:', window.getComputedStyle(settingsWrapper).visibility);
+    console.log('settings-wrapper height:', window.getComputedStyle(settingsWrapper).height);
+    
+    // Check if settings content is inside
+    const settingsView = settingsWrapper.querySelector('.settings-view');
+    if (settingsView) {
+      console.log('settings-view found, display:', window.getComputedStyle(settingsView).display);
+    } else {
+      console.warn('.settings-view NOT FOUND inside wrapper');
+    }
+  } else {
+    console.warn('settings-wrapper NOT FOUND');
+  }
+
+  // Update title
+  const titleEl = document.getElementById('tool-title');
+  const descEl = document.getElementById('tool-desc');
+  if (titleEl) titleEl.textContent = 'Settings';
+  if (descEl) descEl.textContent = 'Configure Dev2lz preferences';
+
+  // Wire up theme toggle button
+  const themeToggle = document.getElementById('theme-toggle');
+  if (themeToggle) {
+    const newThemeToggle = themeToggle.cloneNode(true);
+    themeToggle.parentNode.replaceChild(newThemeToggle, themeToggle);
+    
+    newThemeToggle.addEventListener('click', () => {
+      const newTheme = appState.theme === 'dark' ? 'light' : 'dark';
+      appState.setTheme(newTheme);
+      const label = document.getElementById('theme-label');
+      if (label) label.textContent = newTheme === 'dark' ? 'Dark' : 'Light';
+    });
+    
+    const label = document.getElementById('theme-label');
+    if (label) label.textContent = appState.theme === 'dark' ? 'Dark' : 'Light';
+  }
+
+  // Wire up VS Code theme toggle
+  const vsBtn = document.getElementById('vscode-theme-toggle');
+  if (vsBtn) {
+    const newVsBtn = vsBtn.cloneNode(true);
+    vsBtn.parentNode.replaceChild(newVsBtn, vsBtn);
+    newVsBtn.addEventListener('click', () => toggleVSCodeTheme());
+  }
+
+  applySavedVSCodeTheme();
+}
+
+// Initialize tool area - sets up the index page view on load
 function initializeToolArea() {
   const toolArea = document.getElementById("tool-area");
   if (!toolArea) return;
+
+  // Show index view by default
+  showIndexView();
 
   const titleEl = document.getElementById('tool-title');
   const descEl = document.getElementById('tool-desc');
@@ -463,77 +668,30 @@ function initializeToolArea() {
 function initializeSettingsPage() {
   const settingsBtn = document.getElementById('open-settings-btn');
   if (settingsBtn) {
-    settingsBtn.addEventListener('click', () => showSettingsPage());
+    settingsBtn.addEventListener('click', () => {
+      showSettingsView();
+    });
   }
 }
 
-function showSettingsPage() {
-  const toolArea = document.getElementById('tool-area');
-  if (!toolArea) return;
-
-  const titleEl = document.getElementById('tool-title');
-  const descEl = document.getElementById('tool-desc');
-  if (titleEl) titleEl.textContent = 'Settings';
-  if (descEl) descEl.textContent = 'Configure Dev2lz preferences';
-
-  const inputContainer = document.getElementById('input-editor');
-  const outputContainer = document.getElementById('output-editor');
-  if (inputContainer) inputContainer.style.display = 'none';
-  if (outputContainer) outputContainer.style.display = 'none';
-
-  const editorsContainer = document.getElementById('editors');
-  if (editorsContainer) {
-    let settingsView = document.getElementById('settings-view');
-    if (!settingsView) {
-      settingsView = document.createElement('div');
-      settingsView.id = 'settings-view';
-      settingsView.className = 'settings-view';
-      editorsContainer.appendChild(settingsView);
-    }
-    settingsView.style.display = 'block';
-    settingsView.innerHTML = `
-      <div class="settings-section">
-        <h3>Appearance</h3>
-        <div class="setting-item">
-          <label>Theme</label>
-          <div class="setting-controls">
-            <button id="theme-toggle" class="btn">Toggle Theme: <span id="theme-label">${appState.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
-          </div>
-        </div>
-        <div class="setting-item">
-          <label>VS Code Theme</label>
-          <div class="setting-controls">
-            <button id="vscode-theme-toggle" class="btn">Toggle VS Code Theme</button>
-          </div>
-        </div>
-      </div>
-      <div class="settings-section">
-        <h3>About</h3>
-        <div class="setting-item">
-          <label>Version</label>
-          <div class="setting-value">1.0.0</div>
-        </div>
-      </div>
-    `;
-
-    const themeToggle = settingsView.querySelector('#theme-toggle');
-    if (themeToggle) {
-      themeToggle.addEventListener('click', () => {
-        const newTheme = appState.theme === 'dark' ? 'light' : 'dark';
-        appState.setTheme(newTheme);
-        const label = settingsView.querySelector('#theme-label');
-        if (label) label.textContent = newTheme === 'dark' ? 'Dark' : 'Light';
-      });
-    }
-
-    const vsBtn = settingsView.querySelector('#vscode-theme-toggle');
-    if (vsBtn) {
-      vsBtn.addEventListener('click', () => toggleVSCodeTheme());
-    }
-
-    applySavedVSCodeTheme();
+// Handle settings partial internal navigation
+document.addEventListener('click', (e) => {
+  const target = e.target;
+  if (!target) return;
+  const anchor = target.closest && target.closest('a[data-panel]');
+  if (anchor) {
+    e.preventDefault();
+    const panel = anchor.getAttribute('data-panel');
+    if (!panel) return;
+    // deactivate all anchors
+    document.querySelectorAll('.settings-nav a').forEach((a) => a.classList.remove('active'));
+    anchor.classList.add('active');
+    // hide all panels
+    document.querySelectorAll('.settings-panel').forEach((p) => p.style.display = 'none');
+    const el = document.getElementById(panel);
+    if (el) el.style.display = 'block';
   }
-}
+});
 
 
 
@@ -727,9 +885,14 @@ function setupSplitResizer() {
 
 // Toggle sidebar visibility
 function toggleSidebar() {
+  console.log('toggleSidebar() called');
   const sidebar = document.getElementById('sidebar');
-  if (!sidebar) return;
+  if (!sidebar) {
+    console.warn('sidebar element NOT FOUND');
+    return;
+  }
   const collapsed = sidebar.classList.toggle('collapsed');
+  console.log('Sidebar collapsed:', collapsed, 'width:', window.getComputedStyle(sidebar).width);
 
   // Update aria-expanded on all toggle buttons
   const toggles = document.querySelectorAll('.toggle-sidebar');

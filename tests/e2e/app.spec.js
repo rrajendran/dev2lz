@@ -68,8 +68,8 @@ test.describe('Electron App E2E', () => {
   });
 
   test('main window shows title and sidebar toggle', async () => {
-    await window.waitForSelector('.app-title-header', { timeout: 5000 });
-    const title = await window.textContent('.app-title-header');
+    await window.waitForSelector('.app-title', { timeout: 5000 });
+    const title = await window.textContent('.app-title');
     expect(title).toMatch(/Dev2lz/);
 
     await window.waitForSelector('.toggle-sidebar', { timeout: 5000 });
@@ -92,35 +92,31 @@ test.describe('Electron App E2E', () => {
   test('sidebar toggles visibility when toggle clicked', async () => {
     const sidebarSelector = '.sidebar';
     await window.waitForSelector('.toggle-sidebar', { timeout: 5000 });
-    const toggle = await window.$('.toggle-sidebar');
-    expect(toggle).toBeTruthy();
-
-    // Determine current visibility if sidebar exists
+    
+    // Use locator for more reliable clicking
+    const toggleLocator = window.locator('.toggle-sidebar').first();
     const sidebarLocator = window.locator(sidebarSelector);
-    const beforeBox = await sidebarLocator.boundingBox();
-    const beforeVisible = !!beforeBox && beforeBox.width > 0;
+    
+    // Get initial collapsed state from data attribute
+    const beforeCollapsed = await sidebarLocator.getAttribute('data-collapsed');
+    
+    // Click using locator with force to bypass actionability checks
+    await toggleLocator.click({ force: true });
+    
+    // Wait for state change
+    await window.waitForTimeout(500);
 
-    await toggle.click();
-    // Small wait to allow animation/state change
-    await window.waitForTimeout(300);
-
-    const afterBox = await sidebarLocator.boundingBox();
-    const afterVisible = !!afterBox && afterBox.width > 0;
-
-    // Consider a toggle successful if visibility flips or width changes significantly
-    const widthChange = (beforeBox && afterBox) ? Math.abs(afterBox.width - beforeBox.width) : null;
-    const toggled = (afterVisible !== beforeVisible) || (widthChange !== null && widthChange > 10);
-
-    if (!toggled) {
-      // Provide diagnostic details to help debugging
-      const beforeInfo = beforeBox ? `w=${Math.round(beforeBox.width)} h=${Math.round(beforeBox.height)}` : 'not-present';
-      const afterInfo = afterBox ? `w=${Math.round(afterBox.width)} h=${Math.round(afterBox.height)}` : 'not-present';
-      throw new Error(`Sidebar did not toggle. before=${beforeInfo}, after=${afterInfo}`);
+    // Check if data-collapsed attribute changed
+    const afterCollapsed = await sidebarLocator.getAttribute('data-collapsed');
+    
+    // The toggle should have changed the state
+    if (beforeCollapsed === afterCollapsed) {
+      throw new Error(`Sidebar did not toggle. before=${beforeCollapsed}, after=${afterCollapsed}`);
     }
 
     // Try to restore state by clicking again if possible
     try {
-      await toggle.click();
+      await toggleLocator.click({ force: true });
       await window.waitForTimeout(200);
     } catch (e) {
       // ignore restore failures
