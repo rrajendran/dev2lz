@@ -20,7 +20,7 @@ html(lang="en")
             i.fas.fa-cog
         .title-center
         .title-right
-          button#toggle-sidebar.icon-btn(title="Toggle Sidebar")
+          button#toggle-sidebar-title.icon-btn.toggle-sidebar(title="Toggle Sidebar" aria-expanded="true")
             i.fas.fa-bars
 
       // Command Palette
@@ -39,7 +39,7 @@ html(lang="en")
                 img.dock-icon(src="../../../assets/icons/png/128x128.png" alt="Dev2lz" onerror="this.style.display='none'")
                 h1.app-title Dev2lz
                 .app-subtitle Developer Utilities
-                button#toggle-sidebar.icon-btn(title="Hide/Show Sidebar")
+                button#toggle-sidebar-side.icon-btn.toggle-sidebar(title="Hide/Show Sidebar" aria-expanded="true")
           .sidebar-content
             // Favorites Section
             section.favorites-section

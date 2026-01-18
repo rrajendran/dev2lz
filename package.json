@@ -23,7 +23,7 @@
     "build:release": "npm run build:pug && electron-builder --publish always",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:e2e": "playwright test",
+    "test:e2e": "npx playwright test tests/e2e",
     "lint": "eslint src/**/*.js",
     "lint:fix": "eslint src/**/*.js --fix",
     "verify-build": "node scripts/verify-build.js",

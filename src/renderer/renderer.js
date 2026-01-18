@@ -726,7 +726,16 @@ function setupSplitResizer() {
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
-  sidebar.classList.toggle('collapsed');
+  const collapsed = sidebar.classList.toggle('collapsed');
+
+  // Update aria-expanded on all toggle buttons
+  const toggles = document.querySelectorAll('.toggle-sidebar');
+  toggles.forEach((btn) => {
+    try { btn.setAttribute('aria-expanded', (!collapsed).toString()); } catch (e) {}
+  });
+
+  // Expose a deterministic data attribute for tests
+  try { sidebar.setAttribute('data-collapsed', collapsed ? 'true' : 'false'); } catch (e) {}
 }
 
 // Setup editor status updates
@@ -773,8 +782,10 @@ function attachEditorStatusListeners() {
 }
 
 // Attach sidebar toggle button (only for the sidebar toggle control)
+// Attach click handler to all toggle buttons
 document.addEventListener('click', (e) => {
-  if (e.target && (e.target.id === 'toggle-sidebar' || (e.target.closest && e.target.closest('#toggle-sidebar')))) {
+  const toggle = e.target && (e.target.classList && e.target.classList.contains('toggle-sidebar') ? e.target : e.target.closest && e.target.closest('.toggle-sidebar'));
+  if (toggle) {
     toggleSidebar();
   }
 });

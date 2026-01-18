@@ -107,12 +107,28 @@ body {
   background: var(--vscode-side);
   border-right: 1px solid var(--vscode-border);
   overflow: hidden;
+  transition: width var(--transition-normal), padding var(--transition-normal);
 }
 
 .sidebar-resizer {
   width: 6px;
   cursor: col-resize;
   background: transparent;
+}
+
+/* Collapsed sidebar state */
+.sidebar.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border-right: none !important;
+  overflow: hidden !important;
+}
+
+.sidebar.collapsed .sidebar-content,
+.sidebar.collapsed .sidebar-header,
+.sidebar.collapsed .sidebar-resizer {
+  display: none !important;
 }
 
 .sidebar-header {

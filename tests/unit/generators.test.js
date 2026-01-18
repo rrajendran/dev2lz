@@ -66,8 +66,44 @@ describe("Generator Plugins", () => {
         paragraphs: 2,
         wordsPerParagraph: 10,
       });
-      expect(result.text).toContain("lorem");
-      expect(result.text.split("\n\n")).toHaveLength(2);
+
+      // Validate paragraphs count
+      const paragraphs = result.text.split('\n\n');
+      expect(paragraphs).toHaveLength(2);
+
+      // Allowed vocabulary used by the generator
+      const vocab = [
+        'lorem',
+        'ipsum',
+        'dolor',
+        'sit',
+        'amet',
+        'consectetur',
+        'adipiscing',
+        'elit',
+        'sed',
+        'do',
+        'eiusmod',
+        'tempor',
+        'incididunt',
+        'ut',
+        'labore',
+        'et',
+        'dolore',
+        'magna',
+        'aliqua',
+      ];
+
+      // Each paragraph should have the requested number of words and use only vocab words
+      paragraphs.forEach((p) => {
+        const words = p
+          .replace(/[\.\,]$/g, '')
+          .split(/\s+/)
+          .map((w) => w.replace(/[^a-zA-Z]/g, '').toLowerCase())
+          .filter(Boolean);
+        expect(words).toHaveLength(10);
+        words.forEach((w) => expect(vocab).toContain(w));
+      });
     });
   });
 });
