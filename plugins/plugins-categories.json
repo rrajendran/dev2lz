@@ -1,0 +1,85 @@
+{
+  "case_conversion": [
+    "Lowercase",
+    "Uppercase",
+    "Sentence case",
+    "Capitalized case",
+    "Title Case",
+    "camelCase",
+    "PascalCase",
+    "snake_case",
+    "SCREAMING_SNAKE_CASE",
+    "kebab-case",
+    "Train-Case",
+    "dot.case"
+  ],
+  "whitespace_and_formatting": [
+    "Trim (both sides)",
+    "Trim start",
+    "Trim end",
+    "Normalize spaces (multiple → single)",
+    "Remove all spaces",
+    "Tabs → spaces",
+    "Spaces → tabs",
+    "Newlines → spaces",
+    "Normalize line endings (LF / CRLF)"
+  ],
+  "encoding_and_decoding": [
+    "Base64 Encode",
+    "Base64 Decode",
+    "URL Encode",
+    "URL Decode",
+    "HTML Encode",
+    "HTML Decode",
+    "Unicode Escape",
+    "Unicode Unescape",
+    "ASCII ↔ Unicode"
+  ],
+  "character_transformations": [
+    "Reverse string",
+    "Reverse words",
+    "Sort characters",
+    "Remove duplicate characters",
+    "Remove non-alphanumeric",
+    "Keep only digits",
+    "Keep only letters",
+    "Replace characters",
+    "Character map replace (bulk)"
+  ],
+  "cleanup_and_sanitization": [
+    "Remove punctuation",
+    "Remove emojis",
+    "Remove diacritics (é → e)",
+    "Remove accents",
+    "Slugify string",
+    "Normalize Unicode (NFC / NFD)"
+  ],
+  "search_and_replace": [
+    "Find & replace",
+    "Regex replace",
+    "Regex extract matches",
+    "Highlight matches"
+  ],
+  "text_numeric": [
+    "String → Integer",
+    "String → Float",
+    "Extract numbers from text",
+    "Number → Words",
+    "Words → Number"
+  ],
+  "hashing": [
+    "MD5",
+    "SHA-1",
+    "SHA-256",
+    "SHA-512",
+    "HMAC (with key)"
+  ],
+  "escaping": [
+    "JSON string escape",
+    "JSON string unescape",
+    "SQL string escape",
+    "Shell escape",
+    "Regex escape",
+    "Regex unescape"
+  ]
+}
