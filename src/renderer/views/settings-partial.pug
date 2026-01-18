@@ -1,0 +1,34 @@
+// Settings partial for Dev2lz
+// This file is included into index.pug and toggled by renderer.js
+// Two-column layout: left nav (Appearance, About) and right content area
+.settings-view(id="settings-view")
+  .settings-layout
+    aside.settings-sidebar
+      nav.settings-nav
+        ul
+          li: a(href="#appearance" data-panel="appearance" class="active") Appearance
+          li: a(href="#about" data-panel="about") About
+    section.settings-content
+      // Appearance panel
+      .settings-panel#appearance
+        h2 Appearance
+        .setting-item
+          label Theme
+          .setting-controls
+            button#theme-toggle.btn Toggle Theme: 
+              span#theme-label
+        .setting-item
+          label VS Code Theme
+          .setting-controls
+            button#vscode-theme-toggle.btn Toggle VS Code Theme
+
+      // About panel
+      .settings-panel#about(style="display:none")
+        h2 About
+        .setting-item
+          label Version
+          .setting-value 1.0.0
+
+      // Extra spacer for consistent layout
+      .settings-footer
+        p.small-muted Dev2lz — Developer Utilities
