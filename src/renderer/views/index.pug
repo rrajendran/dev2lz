@@ -3,9 +3,11 @@ html(lang="en")
   head
     meta(charset="UTF-8")
     meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    // Minimal Content Security Policy for renderer (avoid unsafe-eval)
+    meta(http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https: data:; img-src 'self' data: https:;")
     title Dev2lz - Developer Utilities
-    // Font Awesome for icons
-    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css")
+    // Font Awesome (CDN)
+    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
     link(rel="stylesheet" href="../styles/main.css")
     link(rel="stylesheet" href="../styles/themes.css")
   body.theme-light

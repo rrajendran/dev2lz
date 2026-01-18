@@ -55,6 +55,14 @@ body {
 .titlebar .dock-icon { width:20px; height:20px; }
 .app-title-inline { font-size: 13px; margin:0; }
 
+/* macOS traffic buttons (close/minimize/zoom) live in the left title area.
+   Add padding so content doesn't sit under them and hide the inline title when
+   the window controls are present. */
+@supports (-webkit-touch-callout: none) {
+  .titlebar { padding-left: 80px; }
+  .app-title-inline { display: none; }
+}
+
 /* Sidebar dock icon (moved from titlebar into app-title area) */
 .sidebar-header .dock-icon {
   width:36px;

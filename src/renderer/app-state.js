@@ -1,5 +1,7 @@
 // Application state management
-class AppState {
+// Prevent duplicate definition when this script is accidentally loaded twice
+if (typeof window.AppState === 'undefined') {
+  class AppState {
   constructor() {
     this.tools = [];
     this.currentTool = null;
@@ -159,9 +161,13 @@ class AppState {
   getEditorState(toolId) {
     return this.editorStates[toolId] || { content: "", cursorPosition: {} };
   }
-}
+  }
 
-// Export singleton instance (guard against duplicate declaration)
-if (typeof window.appState === 'undefined') {
-  window.appState = new AppState();
+  // Export singleton instance (guard against duplicate declaration)
+  if (typeof window.appState === 'undefined') {
+    window.appState = new AppState();
+  }
+
+  // Expose the class reference too to detect prior definitions
+  window.AppState = AppState;
 }
