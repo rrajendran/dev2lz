@@ -85,9 +85,9 @@ Each plugin implements the following structure:
 ## Architecture & Tech Stack
 
 - Electron (main + renderer separation). Keep main process minimal; most logic in renderer or worker processes.
-- Frontend: Pug templates for HTML generation.
+- Frontend: Plain html.
 - Editor: Monaco Editor for multi-language editing and formatting capabilities.
-- Build: Pug CLI for template compilation.
+- Build: Copy HTML templates for rendering.
 - Background tasks: use Node worker threads or Electron child processes for heavy CPU-bound conversions.
 - Persistence: use JSON file storage via lowdb (lightweight, no native compilation required) for settings and state.
 - Auto-update: electron-updater with a secure release channel (signed artifacts, AWS S3/GitHub Releases).

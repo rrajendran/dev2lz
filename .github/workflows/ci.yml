@@ -48,8 +48,8 @@ jobs:
         with:
           files: ./coverage/lcov.info
 
-      - name: Build Pug templates
-        run: npm run build:pug
+      - name: Build HTML templates
+        run: npm run build:html
 
       - name: Build Electron app
         run: npm run build:dev

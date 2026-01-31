@@ -79,7 +79,7 @@ if (typeof window.AppState === 'undefined') {
   }
 
   applyTheme(theme) {
-    document.body.classList.remove("theme-light", "theme-dark");
+    document.body.classList.remove("theme-light", "theme-dark", "theme-oatmilk");
     if (theme === "system") {
       // Use native theme detection
       window.electronAPI.getNativeTheme().then((nativeTheme) => {
@@ -126,7 +126,10 @@ if (typeof window.AppState === 'undefined') {
   }
 
   async runTool(toolId, input) {
+    // Provide a small test hook: tests can observe `window.__lastInstanceDisposed`
+    // to know when the tool run and any internal cleanup have completed.
     try {
+      if (typeof window !== 'undefined') window.__lastInstanceDisposed = false;
       const result = await window.electronAPI.runTool(toolId, input);
 
       // Add to recent items
@@ -143,6 +146,12 @@ if (typeof window.AppState === 'undefined') {
     } catch (error) {
       console.error("Failed to run tool:", error);
       throw error;
+    } finally {
+      try {
+        if (typeof window !== 'undefined') window.__lastInstanceDisposed = true;
+      } catch (e) {
+        // ignore
+      }
     }
   }
 

@@ -3,14 +3,13 @@ const converters = require("./plugins/converters.js");
 const formatters = require("./plugins/formatters.js");
 const generators = require("./plugins/generators.js");
 const stringTools = require("./plugins/string-tools.js");
-const categoriesMapping = require("./plugins/plugins-categories.json");
+const pluginsMetadata = require("./plugins/plugins-metadata.json");
 
-// Export canonical category IDs and display mapping for UI consumption
-const canonicalCategories = Array.isArray(categoriesMapping.categories)
-  ? categoriesMapping.categories
-  : Object.keys(categoriesMapping || {});
+// Export canonical category IDs based on metadata keys
+const canonicalCategories = Object.keys(pluginsMetadata);
 
-const categoryDisplay = categoriesMapping.display || {};
+// Category display map derived from metadata (kept empty; UI formats category ids)
+const categoryDisplay = {};
 
 function getDisplayName(categoryId) {
   return categoryDisplay[categoryId] || categoryId;
@@ -44,18 +43,53 @@ class PluginManager {
   }
 
   registerTool(tool) {
+    // Skip tools when their category is disabled
+    if (!this.isCategoryEnabled(tool.category)) {
+      return;
+    }
+
+    // Check if tool is enabled in metadata
+    const metadata = this.getToolMetadata(tool.id);
+    if (metadata && metadata.enabled === false) {
+      return; // Skip disabled tools
+    }
+
     this.tools.set(tool.id, tool);
   }
 
+  getToolMetadata(toolId) {
+    // Search for tool metadata in all categories
+    for (const category of Object.keys(pluginsMetadata)) {
+      const categoryEntry = pluginsMetadata[category];
+      if (!categoryEntry || typeof categoryEntry !== "object") continue;
+      if (categoryEntry[toolId]) {
+        return categoryEntry[toolId];
+      }
+    }
+    return null;
+  }
+
+  isCategoryEnabled(categoryId) {
+    const categoryEntry = pluginsMetadata[categoryId];
+    if (!categoryEntry || typeof categoryEntry !== "object") return true;
+    return categoryEntry.enabled !== false;
+  }
+
   getAllTools() {
-    return Array.from(this.tools.values()).map((tool) => ({
-      id: tool.id,
-      name: tool.name,
-      category: tool.category,
-      description: tool.description,
-      inputs: tool.inputs,
-      outputs: tool.outputs,
-    }));
+    return Array.from(this.tools.values()).map((tool) => {
+      const metadata = this.getToolMetadata(tool.id);
+      const categoryEnabled = this.isCategoryEnabled(tool.category);
+      return {
+        id: tool.id,
+        name: metadata?.name || tool.name,
+        category: tool.category,
+        short_description: metadata?.short_description || tool.description,
+        description: metadata?.description || tool.description,
+        inputs: tool.inputs,
+        outputs: tool.outputs,
+        enabled: categoryEnabled && (metadata ? metadata.enabled !== false : true)
+      };
+    });
   }
 
   async runTool(toolId, input) {
@@ -65,9 +99,27 @@ class PluginManager {
     }
 
     try {
-      return await tool.run(input);
+      // Run validation if validate function exists
+      let validatedInput = input;
+      if (typeof tool.validate === 'function') {
+        try {
+          validatedInput = await tool.validate(input);
+        } catch (validationError) {
+          // Mark as validation error so main process can show notification
+          const error = new Error(validationError.message || String(validationError));
+          error.isValidationError = true;
+          throw error;
+        }
+      }
+      
+      // Run the tool with validated input
+      return await tool.run(validatedInput);
     } catch (error) {
-      throw new Error(`Tool execution failed: ${error}`);
+      // Preserve validation error flag
+      if (error.isValidationError) {
+        throw error;
+      }
+      throw new Error(`Tool execution failed: ${error.message || error}`);
     }
   }
 
@@ -95,4 +147,5 @@ module.exports = {
   canonicalCategories,
   categoryDisplay,
   getDisplayName,
+  pluginsMetadata,
 };

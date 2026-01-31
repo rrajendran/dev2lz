@@ -1,0 +1,686 @@
+{
+  "formatters": {
+    "enabled": true,
+    "json-formatter": {
+      "id": "json-formatter",
+      "name": "JSON Formatter",
+      "category": "formatters",
+      "short_description": "Format and validate JSON",
+      "description": "",
+      "enabled": true
+    },
+    "xml-formatter": {
+      "id": "xml-formatter",
+      "name": "XML Formatter",
+      "category": "formatters",
+      "short_description": "Format and beautify XML",
+      "description": "",
+      "enabled": true
+    },
+    "sql-formatter": {
+      "id": "sql-formatter",
+      "name": "SQL Formatter",
+      "category": "formatters",
+      "short_description": "Format SQL queries",
+      "description": "",
+      "enabled": true
+    },
+    "html-formatter": {
+      "id": "html-formatter",
+      "name": "HTML Formatter",
+      "category": "formatters",
+      "short_description": "Format and beautify HTML",
+      "description": "",
+      "enabled": true
+    },
+    "markdown-formatter": {
+      "id": "markdown-formatter",
+      "name": "Markdown Formatter",
+      "category": "formatters",
+      "short_description": "Format Markdown text",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "structure_conversion": {
+    "enabled": true,
+    "json-to-yaml": {
+      "id": "json-to-yaml",
+      "name": "JSON to YAML",
+      "category": "structure_conversion",
+      "short_description": "Convert JSON to YAML",
+      "description": "",
+      "enabled": true
+    },
+    "yaml-to-json": {
+      "id": "yaml-to-json",
+      "name": "YAML to JSON",
+      "category": "structure_conversion",
+      "short_description": "Convert YAML to JSON",
+      "description": "",
+      "enabled": true
+    },
+    "json-to-xml": {
+      "id": "json-to-xml",
+      "name": "JSON to XML",
+      "category": "structure_conversion",
+      "short_description": "Convert JSON to XML",
+      "description": "",
+      "enabled": true
+    },
+    "xml-to-json": {
+      "id": "xml-to-json",
+      "name": "XML to JSON",
+      "category": "structure_conversion",
+      "short_description": "Convert XML to JSON",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "generators": {
+    "enabled": true,
+    "uuid-generator": {
+      "id": "uuid-generator",
+      "name": "UUID Generator",
+      "category": "generators",
+      "short_description": "Generate UUIDs (v4)",
+      "description": "",
+      "enabled": true
+    },
+    "nanoid-generator": {
+      "id": "nanoid-generator",
+      "name": "NanoID Generator",
+      "category": "generators",
+      "short_description": "Generate NanoIDs",
+      "description": "",
+      "enabled": true
+    },
+    "jwt-generator": {
+      "id": "jwt-generator",
+      "name": "JWT Generator",
+      "category": "generators",
+      "short_description": "Generate JWT tokens",
+      "description": "",
+      "enabled": true
+    },
+    "jwt-decoder": {
+      "id": "jwt-decoder",
+      "name": "JWT Decoder",
+      "category": "generators",
+      "short_description": "Decode JWT tokens",
+      "description": "",
+      "enabled": true
+    },
+    "hash-generator": {
+      "id": "hash-generator",
+      "name": "Hash Generator",
+      "category": "generators",
+      "short_description": "Generate hash values",
+      "description": "",
+      "enabled": true
+    },
+    "password-generator": {
+      "id": "password-generator",
+      "name": "Password Generator",
+      "category": "generators",
+      "short_description": "Generate secure passwords",
+      "description": "",
+      "enabled": true
+    },
+    "lorem-ipsum": {
+      "id": "lorem-ipsum",
+      "name": "Lorem Ipsum",
+      "category": "generators",
+      "short_description": "Generate Lorem Ipsum text",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "case_conversion": {
+    "enabled": true,
+    "lowercase": {
+      "id": "lowercase",
+      "name": "Lowercase",
+      "category": "case_conversion",
+      "short_description": "Convert to lowercase",
+      "description": "",
+      "enabled": true
+    },
+    "uppercase": {
+      "id": "uppercase",
+      "name": "Uppercase",
+      "category": "case_conversion",
+      "short_description": "Convert to uppercase",
+      "description": "",
+      "enabled": true
+    },
+    "sentence-case": {
+      "id": "sentence-case",
+      "name": "Sentence case",
+      "category": "case_conversion",
+      "short_description": "Convert to sentence case",
+      "description": "",
+      "enabled": true
+    },
+    "capitalized-case": {
+      "id": "capitalized-case",
+      "name": "Capitalized case",
+      "category": "case_conversion",
+      "short_description": "Capitalize first letter",
+      "description": "",
+      "enabled": true
+    },
+    "title-case": {
+      "id": "title-case",
+      "name": "Title Case",
+      "category": "case_conversion",
+      "short_description": "Convert to Title Case",
+      "description": "",
+      "enabled": true
+    },
+    "camel-case": {
+      "id": "camel-case",
+      "name": "camelCase",
+      "category": "case_conversion",
+      "short_description": "Convert to camelCase",
+      "description": "",
+      "enabled": true
+    },
+    "pascal-case": {
+      "id": "pascal-case",
+      "name": "PascalCase",
+      "category": "case_conversion",
+      "short_description": "Convert to PascalCase",
+      "description": "",
+      "enabled": true
+    },
+    "snake-case": {
+      "id": "snake-case",
+      "name": "Snake Case",
+      "category": "case_conversion",
+      "short_description": "Convert to snake_case",
+      "description": "",
+      "enabled": true
+    },
+    "screaming-snake-case": {
+      "id": "screaming-snake-case",
+      "name": "SCREAMING_SNAKE_CASE",
+      "category": "case_conversion",
+      "short_description": "Convert to SCREAMING_SNAKE_CASE",
+      "description": "",
+      "enabled": true
+    },
+    "kebab-case": {
+      "id": "kebab-case",
+      "name": "kebab-case",
+      "category": "case_conversion",
+      "short_description": "Convert to kebab-case",
+      "description": "",
+      "enabled": true
+    },
+    "train-case": {
+      "id": "train-case",
+      "name": "Train-Case",
+      "category": "case_conversion",
+      "short_description": "Convert to Train-Case",
+      "description": "",
+      "enabled": true
+    },
+    "dot-case": {
+      "id": "dot-case",
+      "name": "dot.case",
+      "category": "case_conversion",
+      "short_description": "Convert to dot.case",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "whitespace": {
+    "enabled": true,
+    "trim-both": {
+      "id": "trim-both",
+      "name": "Trim (both sides)",
+      "category": "whitespace",
+      "short_description": "Trim whitespace",
+      "description": "",
+      "enabled": true
+    },
+    "trim-start": {
+      "id": "trim-start",
+      "name": "Trim start",
+      "category": "whitespace",
+      "short_description": "Trim start",
+      "description": "",
+      "enabled": true
+    },
+    "trim-end": {
+      "id": "trim-end",
+      "name": "Trim end",
+      "category": "whitespace",
+      "short_description": "Trim end",
+      "description": "",
+      "enabled": true
+    },
+    "normalize-spaces": {
+      "id": "normalize-spaces",
+      "name": "Normalize spaces",
+      "category": "whitespace",
+      "short_description": "Normalize spaces",
+      "description": "",
+      "enabled": true
+    },
+    "remove-all-spaces": {
+      "id": "remove-all-spaces",
+      "name": "Remove all spaces",
+      "category": "whitespace",
+      "short_description": "Remove all spaces",
+      "description": "",
+      "enabled": true
+    },
+    "tabs-to-spaces": {
+      "id": "tabs-to-spaces",
+      "name": "Tabs → spaces",
+      "category": "whitespace",
+      "short_description": "Convert tabs to spaces",
+      "description": "",
+      "enabled": true
+    },
+    "spaces-to-tabs": {
+      "id": "spaces-to-tabs",
+      "name": "Spaces → tabs",
+      "category": "whitespace",
+      "short_description": "Convert spaces to tabs",
+      "description": "",
+      "enabled": true
+    },
+    "newlines-to-spaces": {
+      "id": "newlines-to-spaces",
+      "name": "Newlines → spaces",
+      "category": "whitespace",
+      "short_description": "Convert newlines to spaces",
+      "description": "",
+      "enabled": true
+    },
+    "normalize-line-endings": {
+      "id": "normalize-line-endings",
+      "name": "Normalize line endings",
+      "category": "whitespace",
+      "short_description": "Normalize line endings",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "encoding_and_decoding": {
+    "enabled": true,
+    "base64-encode": {
+      "id": "base64-encode",
+      "name": "Base64 Encode",
+      "category": "encoding_and_decoding",
+      "short_description": "Base64 encode",
+      "description": "",
+      "enabled": true
+    },
+    "base64-decode": {
+      "id": "base64-decode",
+      "name": "Base64 Decode",
+      "category": "encoding_and_decoding",
+      "short_description": "Base64 decode",
+      "description": "",
+      "enabled": true
+    },
+    "url-encode": {
+      "id": "url-encode",
+      "name": "URL Encode",
+      "category": "encoding_and_decoding",
+      "short_description": "URL encode",
+      "description": "",
+      "enabled": true
+    },
+    "url-decode": {
+      "id": "url-decode",
+      "name": "URL Decode",
+      "category": "encoding_and_decoding",
+      "short_description": "URL decode",
+      "description": "",
+      "enabled": true
+    },
+    "html-encode": {
+      "id": "html-encode",
+      "name": "HTML Encode",
+      "category": "encoding_and_decoding",
+      "short_description": "HTML encode",
+      "description": "",
+      "enabled": true
+    },
+    "html-decode": {
+      "id": "html-decode",
+      "name": "HTML Decode",
+      "category": "encoding_and_decoding",
+      "short_description": "HTML decode",
+      "description": "",
+      "enabled": true
+    },
+    "unicode-escape": {
+      "id": "unicode-escape",
+      "name": "Unicode Escape",
+      "category": "encoding_and_decoding",
+      "short_description": "Escape to unicode",
+      "description": "",
+      "enabled": true
+    },
+    "unicode-unescape": {
+      "id": "unicode-unescape",
+      "name": "Unicode Unescape",
+      "category": "encoding_and_decoding",
+      "short_description": "Unescape unicode",
+      "description": "",
+      "enabled": true
+    },
+    "ascii-to-unicode": {
+      "id": "ascii-to-unicode",
+      "name": "ASCII → Unicode",
+      "category": "encoding_and_decoding",
+      "short_description": "ASCII to unicode points",
+      "description": "",
+      "enabled": true
+    },
+    "unicode-to-ascii": {
+      "id": "unicode-to-ascii",
+      "name": "Unicode → ASCII",
+      "category": "encoding_and_decoding",
+      "short_description": "Unicode points to ASCII",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "character_transformations": {
+    "enabled": true,
+    "reverse-string": {
+      "id": "reverse-string",
+      "name": "Reverse string",
+      "category": "character_transformations",
+      "short_description": "Reverse string",
+      "description": "",
+      "enabled": true
+    },
+    "reverse-words": {
+      "id": "reverse-words",
+      "name": "Reverse words",
+      "category": "character_transformations",
+      "short_description": "Reverse word order",
+      "description": "",
+      "enabled": true
+    },
+    "sort-characters": {
+      "id": "sort-characters",
+      "name": "Sort characters",
+      "category": "character_transformations",
+      "short_description": "Sort characters",
+      "description": "",
+      "enabled": true
+    },
+    "remove-duplicate-characters": {
+      "id": "remove-duplicate-characters",
+      "name": "Remove duplicate characters",
+      "category": "character_transformations",
+      "short_description": "Remove duplicates",
+      "description": "",
+      "enabled": true
+    },
+    "remove-non-alphanumeric": {
+      "id": "remove-non-alphanumeric",
+      "name": "Remove non-alphanumeric",
+      "category": "character_transformations",
+      "short_description": "Keep alphanumeric only",
+      "description": "",
+      "enabled": true
+    },
+    "keep-only-digits": {
+      "id": "keep-only-digits",
+      "name": "Keep only digits",
+      "category": "character_transformations",
+      "short_description": "Keep digits only",
+      "description": "",
+      "enabled": true
+    },
+    "keep-only-letters": {
+      "id": "keep-only-letters",
+      "name": "Keep only letters",
+      "category": "character_transformations",
+      "short_description": "Keep letters only",
+      "description": "",
+      "enabled": true
+    },
+    "replace-characters": {
+      "id": "replace-characters",
+      "name": "Replace characters",
+      "category": "character_transformations",
+      "short_description": "Replace characters",
+      "description": "",
+      "enabled": true
+    },
+    "character-map-replace": {
+      "id": "character-map-replace",
+      "name": "Character map replace",
+      "category": "character_transformations",
+      "short_description": "Bulk character replace",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "cleanup_and_sanitization": {
+    "enabled": true,
+    "remove-punctuation": {
+      "id": "remove-punctuation",
+      "name": "Remove punctuation",
+      "category": "cleanup_and_sanitization",
+      "short_description": "Remove punctuation",
+      "description": "",
+      "enabled": true
+    },
+    "remove-emojis": {
+      "id": "remove-emojis",
+      "name": "Remove emojis",
+      "category": "cleanup_and_sanitization",
+      "short_description": "Strip emojis",
+      "description": "",
+      "enabled": true
+    },
+    "remove-diacritics": {
+      "id": "remove-diacritics",
+      "name": "Remove diacritics",
+      "category": "cleanup_and_sanitization",
+      "short_description": "Remove accents",
+      "description": "",
+      "enabled": true
+    },
+    "slugify": {
+      "id": "slugify",
+      "name": "Slugify",
+      "category": "cleanup_and_sanitization",
+      "short_description": "Create URL-safe slug",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "search_and_replace": {
+    "enabled": false,
+    "find-replace": {
+      "id": "find-replace",
+      "name": "Find & replace",
+      "category": "search_and_replace",
+      "short_description": "Find & replace",
+      "description": "",
+      "enabled": true
+    },
+    "regex-replace": {
+      "id": "regex-replace",
+      "name": "Regex replace",
+      "category": "search_and_replace",
+      "short_description": "Regex replace",
+      "description": "",
+      "enabled": true
+    },
+    "regex-extract": {
+      "id": "regex-extract",
+      "name": "Regex extract matches",
+      "category": "search_and_replace",
+      "short_description": "Extract regex matches",
+      "description": "",
+      "enabled": true
+    },
+    "highlight-matches": {
+      "id": "highlight-matches",
+      "name": "Highlight matches",
+      "category": "search_and_replace",
+      "short_description": "Highlight matches",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "text_numeric": {
+    "enabled": false,
+    "string-to-int": {
+      "id": "string-to-int",
+      "name": "String → Integer",
+      "category": "text_numeric",
+      "short_description": "Parse integer",
+      "description": "",
+      "enabled": true
+    },
+    "string-to-float": {
+      "id": "string-to-float",
+      "name": "String → Float",
+      "category": "text_numeric",
+      "short_description": "Parse float",
+      "description": "",
+      "enabled": true
+    },
+    "extract-numbers": {
+      "id": "extract-numbers",
+      "name": "Extract numbers from text",
+      "category": "text_numeric",
+      "short_description": "Extract numbers",
+      "description": "",
+      "enabled": true
+    },
+    "number-to-words": {
+      "id": "number-to-words",
+      "name": "Number → Words",
+      "category": "text_numeric",
+      "short_description": "Number to words",
+      "description": "",
+      "enabled": true
+    },
+    "words-to-number": {
+      "id": "words-to-number",
+      "name": "Words → Number",
+      "category": "text_numeric",
+      "short_description": "Words to number",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "hashing": {
+    "enabled": true,
+    "md5": {
+      "id": "md5",
+      "name": "MD5",
+      "category": "hashing",
+      "short_description": "MD5 hash",
+      "description": "",
+      "enabled": true
+    },
+    "sha1": {
+      "id": "sha1",
+      "name": "SHA-1",
+      "category": "hashing",
+      "short_description": "SHA-1 hash",
+      "description": "",
+      "enabled": true
+    },
+    "sha256": {
+      "id": "sha256",
+      "name": "SHA-256",
+      "category": "hashing",
+      "short_description": "SHA-256 hash",
+      "description": "",
+      "enabled": true
+    },
+    "sha512": {
+      "id": "sha512",
+      "name": "SHA-512",
+      "category": "hashing",
+      "short_description": "SHA-512 hash",
+      "description": "",
+      "enabled": true
+    },
+    "hmac": {
+      "id": "hmac",
+      "name": "HMAC",
+      "category": "hashing",
+      "short_description": "HMAC (with key)",
+      "description": "",
+      "enabled": true
+    }
+  },
+  "escaping": {
+    "enabled": true,
+    "json-string-escape": {
+      "id": "json-string-escape",
+      "name": "JSON string escape",
+      "category": "escaping",
+      "short_description": "Escape JSON string",
+      "description": "",
+      "enabled": true
+    },
+    "json-string-unescape": {
+      "id": "json-string-unescape",
+      "name": "JSON string unescape",
+      "category": "escaping",
+      "short_description": "Unescape JSON string",
+      "description": "",
+      "enabled": true
+    },
+    "sql-string-escape": {
+      "id": "sql-string-escape",
+      "name": "SQL string escape",
+      "category": "escaping",
+      "short_description": "Escape for SQL",
+      "description": "",
+      "enabled": true
+    },
+    "shell-escape": {
+      "id": "shell-escape",
+      "name": "Shell escape",
+      "category": "escaping",
+      "short_description": "Escape for shell",
+      "description": "",
+      "enabled": true
+    },
+    "shell-unescape": {
+      "id": "shell-unescape",
+      "name": "Shell unescape",
+      "category": "escaping",
+      "short_description": "Unescape shell string",
+      "description": "",
+      "enabled": true
+    },
+    "regex-escape": {
+      "id": "regex-escape",
+      "name": "Regex escape",
+      "category": "escaping",
+      "short_description": "Escape regex chars",
+      "description": "",
+      "enabled": true
+    },
+    "regex-unescape": {
+      "id": "regex-unescape",
+      "name": "Regex unescape",
+      "category": "escaping",
+      "short_description": "Unescape regex",
+      "description": "",
+      "enabled": true
+    }
+  }
+}

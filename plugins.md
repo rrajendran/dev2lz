@@ -50,7 +50,7 @@
 - Remove emojis
 - Remove diacritics (é → e)
 - Remove accents
-- Slugify string
+- Slugify
 - Normalize Unicode (NFC / NFD)
 ---
 ## 🔍 Search & Replace

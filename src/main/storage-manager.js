@@ -181,6 +181,30 @@ class StorageManager {
     return { ...this.data.editorState };
   }
 
+  // Clear store by name
+  clearStore(storeName) {
+    switch (storeName) {
+      case "settings":
+        this.data.settings = {};
+        this.initializeDefaultSettings();
+        break;
+      case "recentItems":
+        this.data.recentItems = [];
+        this.saveData("recentItems");
+        break;
+      case "favorites":
+        this.data.favorites = [];
+        this.saveData("favorites");
+        break;
+      case "editorState":
+        this.data.editorState = {};
+        this.saveData("editorState");
+        break;
+      default:
+        throw new Error(`Unknown store name: ${storeName}`);
+    }
+  }
+
   close() {
     // Save all data before closing
     this.saveData("settings");

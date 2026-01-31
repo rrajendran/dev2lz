@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Editor state API
   saveEditorState: (state) => ipcRenderer.invoke("save-editor-state", state),
   getEditorState: () => ipcRenderer.invoke("get-editor-state"),
+  clearStore: (storeName) => ipcRenderer.invoke("clear-store", storeName),
 
   // Update API
   onUpdateAvailable: (callback) => {

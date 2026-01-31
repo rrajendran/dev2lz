@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dev2lz - Settings</title>
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/themes.css">
+    <style>
+      /* Ensure the included settings partial is visible in the standalone page */
+      .settings-wrapper .settings-view { display: block !important; }
+    </style>
+  </head>
+  <body class="theme-light">
+    <div id="settings-page">
+      <header class="page-header">
+        <a class="back-link" href="index.html">← Back</a>
+        <h1>Settings</h1>
+      </header>
+      <main class="settings-main">
+        <!-- include the settings partial and ensure it's visible for the standalone settings page -->
+        <div class="settings-wrapper">
+          <!-- Settings partial content -->
+          <div class="settings-view" id="settings-view">
+            <div class="settings-layout">
+              <aside class="settings-sidebar">
+                <nav class="settings-nav">
+                  <ul>
+                    <li><a href="#appearance" data-panel="appearance" class="active">Appearance</a></li>
+                    <li><a href="#about" data-panel="about">About</a></li>
+                  </ul>
+                </nav>
+              </aside>
+              <section class="settings-content">
+                <!-- Appearance panel -->
+                <div class="settings-panel" id="appearance">
+                  <h2>Appearance</h2>
+                  <div class="setting-item">
+                    <label>Theme</label>
+                    <div class="setting-controls">
+                      <select id="theme-selector" class="input" style="width: auto; padding: 8px 12px;">
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="oatmilk">Oatmilk</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="setting-item">
+                    <label>VS Code Theme</label>
+                    <div class="setting-controls">
+                      <button id="vscode-theme-toggle" class="btn">Toggle VS Code Theme</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- About panel -->
+                <div class="settings-panel" id="about" style="display:none">
+                  <h2>About</h2>
+                  <div class="setting-item">
+                    <label>Version</label>
+                    <div class="setting-value">1.0.0</div>
+                  </div>
+                </div>
+
+                <!-- Extra spacer for consistent layout -->
+                <div class="settings-footer">
+                  <p class="small-muted">Dev2lz — Developer Utilities</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script>
+      // simple client navigation: if loaded as file://, adjust links
+      document.addEventListener('DOMContentLoaded', () => {
+        const back = document.querySelector('.back-link');
+        if (back) back.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Navigate back to main compiled index
+          window.location.href = 'index.html';
+        });
+      });
+    </script>
+  </body>
+</html>

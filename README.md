@@ -76,8 +76,8 @@ npm install
 # Start development server
 npm run dev
 
-# Build Pug templates (for production)
-npm run build:pug
+# Build HTML templates (for production)
+npm run build:html
 
 # Run tests
 npm test
@@ -99,7 +99,7 @@ dev2lz/
 │   │   ├── preload.js       # Preload script (IPC bridge)
 │   │   └── storage-manager.js # SQLite storage
 │   └── renderer/            # Renderer process (UI)
-│       ├── views/           # Pug templates
+│       ├── views/           # HTML templates
 │       ├── styles/          # CSS files
 │       ├── app-state.js     # Application state
 │       └── renderer.js      # Main renderer logic
@@ -250,7 +250,7 @@ Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md)
 ## Tech Stack
 
 - **Electron** - Cross-platform desktop framework
-- **Pug** - Template engine for HTML
+- **HTML** - Template markup
 - **JSON Storage** - Lightweight file-based storage for settings and state
 - **Monaco Editor** - Code editor (planned)
 - **electron-updater** - Auto-update functionality

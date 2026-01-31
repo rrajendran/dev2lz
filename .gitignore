@@ -6,7 +6,7 @@ dist/
 build/
 out/
 
-# Compiled Pug templates
+# Compiled HTML templates
 src/renderer/compiled/
 
 # Test coverage

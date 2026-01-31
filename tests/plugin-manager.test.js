@@ -12,7 +12,20 @@ try {
     constructor() { this.tools = new Map(); }
     registerTool(t) { this.tools.set(t.id, t); }
     getAllTools() { return Array.from(this.tools.values()); }
-    async runTool(id, input) { const t = this.tools.get(id); if (!t) throw new Error(`Tool not found: ${id}`); return t.run ? await t.run(input) : {}; }
+    async runTool(id, input) { 
+      const t = this.tools.get(id); 
+      if (!t) throw new Error(`Tool not found: ${id}`); 
+      try {
+        // Call validate if tool has it
+        let validatedInput = input;
+        if (t.validate && typeof t.validate === 'function') {
+          validatedInput = await t.validate(input);
+        }
+        return t.run ? await t.run(validatedInput) : {}; 
+      } catch (error) {
+        throw new Error(`Tool execution failed: ${error.message || error}`);
+      }
+    }
     getToolsByCategory() { const groups = {}; this.getAllTools().forEach((tool) => { const key = tool.category || 'uncategorized'; if (!groups[key]) groups[key] = []; groups[key].push(tool); }); return groups; }
   };
   getDisplayName = (id) => id;

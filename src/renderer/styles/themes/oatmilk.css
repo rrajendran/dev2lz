@@ -1,0 +1,49 @@
+/* Oatmilk Theme - Warm, soft, creamy aesthetic */
+.theme-oatmilk {
+  --bg-color: #eeede9;
+  --text-color: #5a5248;
+  --border-color: #C5C7BC;
+  --hover-bg: #DEDED1;
+  --active-bg: #C5C7BC;
+  --editor-bg: #FBF3D1;
+  --primary-color: #8b7f6f;
+  --primary-color-hover: #6b6054;
+  --scrollbar-color: #C5C7BC;
+  --scrollbar-hover-color: #B6AE9F;
+  
+  /* VS Code-style palette adapted for Oatmilk */
+  --vscode-bg: #FBF3D1;
+  --vscode-panel: #DEDED1;
+  --vscode-side: #DEDED1;
+  --vscode-editor-bg: #FBF3D1;
+  --vscode-foreground: #5a5248;
+  --vscode-muted: #8b8176;
+  --vscode-accent: #9b8b73;
+  --vscode-hover: rgba(181, 174, 159, 0.15);
+  --vscode-active: rgba(155, 139, 115, 0.25);
+  --vscode-border: #C5C7BC;
+  --vscode-scroll: rgba(181, 174, 159, 0.2);
+  --vscode-statusbar-bg: #B6AE9F;
+  --vscode-statusbar-fg: #5a5248;
+  
+  /* App-specific */
+  --app-title-color: var(--vscode-foreground);
+  --app-subtitle-color: var(--vscode-muted);
+  --status-bar-bg: var(--vscode-panel);
+  --status-bar-color: var(--vscode-foreground);
+}
+
+/* Oatmilk theme specific adjustments */
+.theme-oatmilk .favorite-btn.active {
+  color: #d4a574;
+}
+
+.theme-oatmilk .nav-item.active {
+  background: var(--vscode-accent);
+  color: #FBF3D1;
+}
+
+.theme-oatmilk .tool-item.active {
+  background: var(--vscode-accent);
+  color: #FBF3D1;
+}

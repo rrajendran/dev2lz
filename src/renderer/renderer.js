@@ -79,39 +79,77 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// Create tool item element
+// Create tool item element with SVG icon
 function createToolItem(tool) {
-  const item = document.createElement("div");
-  item.className = "tool-item";
+  const item = document.createElement("a");
+  item.className = "tool-item nav-item";
   item.dataset.toolId = tool.id;
+  item.dataset.mode = inferModeForTool(tool);
+  item.href = `#${tool.id}`;
 
   const isFav = appState.isFavorite(tool.id);
 
+  // Generate SVG icon based on tool category or type
+  const iconSVG = getToolIconSVG(tool);
+
   item.innerHTML = `
-    <div class="tool-info">
-      <div class="tool-name">${tool.name}</div>
-      <div class="tool-description">${tool.description}</div>
-    </div>
+    ${iconSVG}
+    <span class="nav-text tool-name">${tool.name}</span>
     <button class="favorite-btn ${isFav ? "active" : ""}" data-tool-id="${tool.id}" title="Toggle Favorite">
-      <i class="fas fa-star"></i>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="${isFav ? 'currentColor' : 'none'}">
+        <path d="M10 2L12.4 7.1L18 8L14 12L15 18L10 15.3L5 18L6 12L2 8L7.6 7.1L10 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
     </button>
   `;
 
-  const info = item.querySelector(".tool-info");
-  if (info) info.addEventListener("click", () => selectTool(tool.id));
+  item.addEventListener("click", (e) => {
+    // Don't trigger if clicking favorite button
+    if (e.target.closest('.favorite-btn')) return;
+    e.preventDefault();
+    const mode = item.dataset.mode || 'text';
+    try { if (window.switchMode) window.switchMode(mode); } catch (e) { /* ignore */ }
+    selectTool(tool.id);
+  });
 
   const favBtn = item.querySelector(".favorite-btn");
   if (favBtn) {
     favBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
+      e.preventDefault();
       const btn = e.target.closest('.favorite-btn');
       const isFavorite = await appState.toggleFavorite(tool.id);
-      if (btn) btn.classList.toggle("active", isFavorite);
+      if (btn) {
+        btn.classList.toggle("active", isFavorite);
+        const svg = btn.querySelector('svg path');
+        if (svg) svg.setAttribute('fill', isFavorite ? 'currentColor' : 'none');
+      }
       renderFavorites();
     });
   }
 
   return item;
+}
+
+// Get SVG icon for tool based on category/type
+function getToolIconSVG(tool) {
+  const category = tool.category || '';
+  
+  // Icon map based on category
+  const iconMap = {
+    'case_conversion': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><text x="3" y="14" font-size="12" font-weight="600" fill="currentColor">Aa</text></svg>',
+    'whitespace': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="8" width="4" height="4" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="8" width="4" height="4" stroke="currentColor" stroke-width="1.5"/><rect x="13" y="8" width="4" height="4" stroke="currentColor" stroke-width="1.5"/></svg>',
+    'encoding_and_decoding': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 7H13M7 10H13M7 13H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'character_transformations': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M13 6l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'cleanup_and_sanitization': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M13 7L7 13M7 7l6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'search_and_replace': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M12 12L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'text_numeric': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><text x="3" y="14" font-size="14" font-weight="600" fill="currentColor">123</text></svg>',
+    'hashing': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7 3v14M13 3v14M3 7h14M3 13h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'escaping': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 10h10M8 7l-3 3 3 3M12 7l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'formatters': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 7H13M7 10H13M7 13H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'generators': '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M10 7V13M7 10H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  };
+  
+  return iconMap[category] || '<svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/></svg>';
 }
 
 // Saved nodes when hiding tool UI for settings
@@ -143,21 +181,30 @@ function initializeSidebar() {
   const sidebar = document.getElementById("sidebar");
   if (!sidebar) return;
 
+  // Restore sidebar state from localStorage
+  const savedState = localStorage.getItem('sidebarCollapsed');
+  if (savedState === 'true') {
+    sidebar.classList.add('collapsed');
+  }
+
+  // Force all categories to start collapsed by clearing saved state
+  localStorage.removeItem('collapsedCategories');
+
   // Fetch canonical categories/display mapping from main process
   window.electronAPI.getCanonicalCategories().then((res) => {
     const categories = (res && Array.isArray(res.canonicalCategories))
       ? res.canonicalCategories
       : [
-          'case_conversion',
-          'whitespace_and_formatting',
-          'encoding_and_decoding',
-          'character_transformations',
-          'cleanup_and_sanitization',
-          'search_and_replace',
-          'text_numeric',
-          'hashing',
-          'escaping'
-        ];
+        'case_conversion',
+        'whitespace',
+        'encoding_and_decoding',
+        'character_transformations',
+        'cleanup_and_sanitization',
+        'search_and_replace',
+        'text_numeric',
+        'hashing',
+        'escaping'
+      ];
 
     // Format category names: remove underscores and capitalize each word
     const formatCategoryName = (cat) => {
@@ -171,38 +218,85 @@ function initializeSidebar() {
       const tools = appState.getToolsByCategory(category);
       if (tools.length === 0) return;
 
-      const isFirstCategory = index === 0;
+      // Create category group with collapsible title
       const categorySection = document.createElement("div");
-      categorySection.className = "category-section";
-      categorySection.innerHTML = `
-      <div class="category-header">
-        <button class="toggle-category icon-btn" data-category="${category}" aria-expanded="${isFirstCategory}" title="Collapse/Expand">
-          <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="transform: rotate(${isFirstCategory ? '180deg' : '0deg'})"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
-        </button>
-        <h3 class="category-title">${categoryDisplay[category] || formatCategoryName(category)}</h3>
-      </div>
-      <div class="tools-list" data-category="${category}" style="display: ${isFirstCategory ? 'flex' : 'none'}"></div>
-    `;
+      categorySection.className = "nav-group";
+      
+      const categoryTitle = document.createElement("div");
+      categoryTitle.className = "nav-group-title";
+      categoryTitle.dataset.category = category;
+      
+      // Add category name
+      const titleText = document.createElement("span");
+      titleText.textContent = categoryDisplay[category] || formatCategoryName(category);
+      categoryTitle.appendChild(titleText);
+      
+      // Add chevron icon
+      const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      chevron.classList.add("chevron");
+      chevron.setAttribute("width", "16");
+      chevron.setAttribute("height", "16");
+      chevron.setAttribute("viewBox", "0 0 20 20");
+      chevron.setAttribute("fill", "none");
+      const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      chevronPath.setAttribute("d", "M7.5 5L12.5 10L7.5 15");
+      chevronPath.setAttribute("stroke", "currentColor");
+      chevronPath.setAttribute("stroke-width", "1.5");
+      chevronPath.setAttribute("stroke-linecap", "round");
+      chevronPath.setAttribute("stroke-linejoin", "round");
+      chevron.appendChild(chevronPath);
+      categoryTitle.appendChild(chevron);
+      
+      categorySection.appendChild(categoryTitle);
 
-      const toolsList = categorySection.querySelector(".tools-list");
+      // Create collapsible content wrapper
+      const categoryContent = document.createElement("div");
+      categoryContent.className = "category-content";
+      categoryContent.dataset.category = category;
+      
+      const toolsList = document.createElement("div");
+      toolsList.className = "tools-list";
+      
       tools.forEach((tool) => {
         const toolItem = createToolItem(tool);
         toolsList.appendChild(toolItem);
       });
 
-      // Attach a direct click handler for the toggle button
-      const toggleBtn = categorySection.querySelector('.toggle-category');
-      if (toggleBtn) {
-        toggleBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const isHidden = toolsList.style.display === 'none';
-          toolsList.style.display = isHidden ? 'flex' : 'none';
-          const svg = toggleBtn.querySelector('svg.chev');
-          if (svg) {
-            svg.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
-          }
-          toggleBtn.setAttribute('aria-expanded', String(!isHidden));
-        });
+      categoryContent.appendChild(toolsList);
+      categorySection.appendChild(categoryContent);
+      
+      // Add click handler for collapse/expand
+      categoryTitle.addEventListener("click", () => {
+        const isCollapsed = categoryTitle.classList.contains("collapsed");
+        categoryTitle.classList.toggle("collapsed");
+        categoryContent.classList.toggle("collapsed");
+        
+        // Save state to localStorage - save NEW state after toggle
+        const collapsedCategories = JSON.parse(localStorage.getItem('collapsedCategories') || '{}');
+        collapsedCategories[category] = !isCollapsed; // Store the NEW state after toggle
+        localStorage.setItem('collapsedCategories', JSON.stringify(collapsedCategories));
+        
+        // Update max-height for smooth animation
+        if (!isCollapsed) {
+          categoryContent.style.maxHeight = '0px';
+        } else {
+          categoryContent.style.maxHeight = categoryContent.scrollHeight + 'px';
+        }
+      });
+      
+      // Restore collapsed state from localStorage, default to collapsed
+      const collapsedCategories = JSON.parse(localStorage.getItem('collapsedCategories') || '{}');
+      const isCollapsed = collapsedCategories[category] !== false; // Default to collapsed unless explicitly set to false
+      
+      if (isCollapsed) {
+        categoryTitle.classList.add("collapsed");
+        categoryContent.classList.add("collapsed");
+        categoryContent.style.maxHeight = '0px';
+      } else {
+        // Set initial max-height for open categories
+        setTimeout(() => {
+          categoryContent.style.maxHeight = categoryContent.scrollHeight + 'px';
+        }, 0);
       }
 
       categoriesContainer.appendChild(categorySection);
@@ -221,8 +315,8 @@ async function selectTool(toolId) {
 
   appState.currentTool = tool;
 
-  // Update UI
-  document.querySelectorAll(".tool-item").forEach((item) => {
+  // Update UI - mark active tool
+  document.querySelectorAll(".tool-item, .nav-item").forEach((item) => {
     item.classList.toggle("active", item.dataset.toolId === toolId);
   });
 
@@ -244,7 +338,7 @@ function renderToolInterface(tool) {
   const titleEl = document.getElementById('tool-title');
   const descEl = document.getElementById('tool-desc');
   if (titleEl) titleEl.textContent = tool.name;
-  if (descEl) descEl.textContent = tool.description;
+  if (descEl) descEl.innerHTML = tool.description;
 
   // Populate existing editor containers
   const inputContainer = document.getElementById('input-editor');
@@ -255,91 +349,494 @@ function renderToolInterface(tool) {
   // Initialize editors (Monaco placeholder)
   initializeEditors(tool, editorState);
 
+  // Render tool-specific options (controls rendered above editors)
+  if (typeof renderToolOptions === 'function') {
+    renderToolOptions(tool);
+  } else {
+    // Provide fallback implementation in case function wasn't loaded earlier
+    try { insertFallbackRenderToolOptions(tool); } catch (e) { /* ignore */ }
+  }
+
   // Wire action buttons that are part of the persistent header
   const runBtn = document.getElementById('run-tool-btn');
   const clearBtn = document.getElementById('clear-btn');
   if (runBtn) runBtn.onclick = () => runCurrentTool();
   if (clearBtn) clearBtn.onclick = () => clearEditors();
+
+  // Wire copy buttons
+  const copyInputBtn = document.getElementById('copy-input-btn');
+  const copyOutputBtn = document.getElementById('copy-output-btn');
+  if (copyInputBtn) copyInputBtn.onclick = () => copyToClipboard('input');
+  if (copyOutputBtn) copyOutputBtn.onclick = () => copyToClipboard('output');
 }
 
 // Initialize editors (Monaco placeholder)
 function initializeEditors(tool, editorState) {
-  // For now, use simple textareas as placeholders
+  // Replace placeholder textareas with Monaco editors. Load Monaco dynamically if needed.
   const inputContainer = document.getElementById("input-editor");
   const outputContainer = document.getElementById("output-editor");
+  if (!inputContainer || !outputContainer) return;
 
-  inputContainer.innerHTML = `<textarea id="input-textarea" class="simple-editor" placeholder="Enter input...">${editorState.content || ""}</textarea>`;
-  outputContainer.innerHTML = `<textarea id="output-textarea" class="simple-editor" readonly placeholder="Output will appear here..."></textarea>`;
+  inputContainer.innerHTML = '<div id="monaco-input" class="monaco-editor-container" style="width:100%;height:100%;"></div>';
+  outputContainer.innerHTML = '<div id="monaco-output" class="monaco-editor-container" style="width:100%;height:100%;"></div>';
 
-  // Auto-save editor state
-  const inputTextarea = document.getElementById("input-textarea");
-  let saveTimeout;
-  inputTextarea.addEventListener("input", () => {
-    clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(() => {
-      appState.saveEditorState(tool.id, inputTextarea.value, {});
-    }, 500);
+  // Ensure global editor references
+  if (typeof window.__monaco_initialized__ === 'undefined') window.__monaco_initialized__ = false;
+
+  // Load Monaco and create editors
+  loadMonacoEditor().then((monaco) => {
+    try {
+      // Read theme from storage instead of body classes
+      const savedTheme = localStorage.getItem('app-theme') || appState.theme || 'light';
+      let theme = 'vs';
+      if (savedTheme === 'dark') {
+        theme = 'vs-dark';
+      } else if (savedTheme === 'oatmilk') {
+        theme = 'oatmilk';
+      }
+
+      // Dispose existing editors if present
+      if (window.__monaco_input_editor) {
+        try { window.__monaco_input_editor.dispose(); } catch (e) { /* ignore */ }
+      }
+      if (window.__monaco_output_editor) {
+        try { window.__monaco_output_editor.dispose(); } catch (e) { /* ignore */ }
+      }
+
+      const inputModel = monaco.editor.createModel(editorState.content || '', 'json');
+      const outputModel = monaco.editor.createModel('', 'text');
+
+      window.__monaco_input_editor = monaco.editor.create(document.getElementById('monaco-input'), {
+        model: inputModel,
+        validateOnType: 'onType',
+        automaticLayout: true,
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        fontFamily: 'Cascadia Code, Fira Code, SF Mono, Monaco, monospace',
+        theme,
+      });
+
+      window.__monaco_output_editor = monaco.editor.create(document.getElementById('monaco-output'), {
+        model: outputModel,
+        automaticLayout: true,
+        minimap: { enabled: false },
+        readOnly: true,
+        scrollBeyondLastLine: false,
+        fontFamily: 'Cascadia Code, Fira Code, SF Mono, Monaco, monospace',
+        theme,
+      });
+
+      // Save on content change (debounced)
+      let saveTimer;
+      window.__monaco_input_editor.getModel().onDidChangeContent(() => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try { appState.saveEditorState(tool.id, window.__monaco_input_editor.getValue(), {}); } catch (e) { /* ignore save errors */ }
+        }, 500);
+        updateEditorStatus('input');
+      });
+
+      // Update status on cursor position change
+      window.__monaco_input_editor.onDidChangeCursorPosition(() => {
+        updateEditorStatus('input');
+      });
+
+      window.__monaco_output_editor.getModel().onDidChangeContent(() => {
+        updateEditorStatus('output');
+      });
+
+      // Initial status update
+      setTimeout(() => {
+        updateEditorStatus('input');
+        updateEditorStatus('output');
+      }, 100);
+
+      // Expose switchMode globally and attempt to infer sensible default
+      window.switchMode = function (mode) {
+        try {
+          const m = (mode === 'xml') ? 'xml' : (mode === 'json' ? 'json' : 'text');
+          monaco.editor.setModelLanguage(window.__monaco_input_editor.getModel(), m);
+          // set output model language as well for nicer display
+          monaco.editor.setModelLanguage(window.__monaco_output_editor.getModel(), m === 'text' ? 'text' : m);
+        } catch (err) {
+          console.warn('switchMode failed', err);
+        }
+      };
+
+      // Initial mode detection: prefer JSON for object inputs
+      const inferred = inferModeForTool(tool);
+      window.switchMode(inferred);
+
+    } catch (err) {
+      console.error('Failed to create Monaco editors', err);
+      // Fallback to simple textareas if Monaco fails
+      inputContainer.innerHTML = `<textarea id="input-textarea" class="simple-editor" placeholder="Enter input...">${editorState.content || ""}</textarea>`;
+      outputContainer.innerHTML = `<textarea id="output-textarea" class="simple-editor" readonly placeholder="Output will appear here..."></textarea>`;
+
+      // Add status update listeners for textareas
+      const inputTextarea = document.getElementById('input-textarea');
+      const outputTextarea = document.getElementById('output-textarea');
+      if (inputTextarea) {
+        inputTextarea.addEventListener('input', () => updateEditorStatus('input'));
+        inputTextarea.addEventListener('click', () => updateEditorStatus('input'));
+        inputTextarea.addEventListener('keyup', () => updateEditorStatus('input'));
+      }
+      if (outputTextarea) {
+        outputTextarea.addEventListener('input', () => updateEditorStatus('output'));
+        outputTextarea.addEventListener('click', () => updateEditorStatus('output'));
+      }
+
+      // Initial status update
+      setTimeout(() => {
+        updateEditorStatus('input');
+        updateEditorStatus('output');
+      }, 100);
+    }
+  }).catch((err) => {
+    console.warn('Monaco load failed, falling back to textareas', err);
+    inputContainer.innerHTML = `<textarea id="input-textarea" class="simple-editor" placeholder="Enter input...">${editorState.content || ""}</textarea>`;
+    outputContainer.innerHTML = `<textarea id="output-textarea" class="simple-editor" readonly placeholder="Output will appear here..."></textarea>`;
+
+    // Add status update listeners for textareas
+    const inputTextarea = document.getElementById('input-textarea');
+    const outputTextarea = document.getElementById('output-textarea');
+    if (inputTextarea) {
+      inputTextarea.addEventListener('input', () => updateEditorStatus('input'));
+      inputTextarea.addEventListener('click', () => updateEditorStatus('input'));
+      inputTextarea.addEventListener('keyup', () => updateEditorStatus('input'));
+    }
+    if (outputTextarea) {
+      outputTextarea.addEventListener('input', () => updateEditorStatus('output'));
+      outputTextarea.addEventListener('click', () => updateEditorStatus('output'));
+    }
+
+    // Initial status update
+    setTimeout(() => {
+      updateEditorStatus('input');
+      updateEditorStatus('output');
+    }, 100);
+  });
+}
+
+// Helper: infer best language mode for a tool
+function inferModeForTool(tool) {
+  try {
+    const id = (tool.id || '').toLowerCase();
+    const name = (tool.name || '').toLowerCase();
+    if (id.includes('xml') || name.includes('xml')) return 'xml';
+    if (id.includes('json') || name.includes('json')) return 'json';
+    if (Array.isArray(tool.inputs)) {
+      if (tool.inputs.some(i => i.type === 'object')) return 'json';
+    }
+  } catch (e) { /* ignore */ }
+  return 'text';
+}
+
+// Render option controls for a tool based on its `inputs` schema
+function renderToolOptions(tool) {
+  const container = document.getElementById('tool-options-body');
+  const optionsWrapper = document.getElementById('tool-options-container');
+
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!tool || !Array.isArray(tool.inputs) || tool.inputs.length === 0) {
+    if (optionsWrapper) optionsWrapper.style.display = 'none';
+    return;
+  }
+
+  // Filter out the main text/content inputs that go in the editor
+  const mainInputNames = ['text', 'json', 'yaml', 'xml', 'html', 'sql', 'markdown', 'encoded', 'payload', 'token'];
+
+  const configurableInputs = tool.inputs.filter((inputDef) => {
+    // Skip main editor inputs
+    if (inputDef.type === 'string' && mainInputNames.includes(inputDef.name.toLowerCase())) {
+      return false;
+    }
+    // Skip object type inputs that should be in the editor
+    if (inputDef.type === 'object') {
+      return false;
+    }
+    return true;
   });
 
-  // Attach status update listeners for these textareas
-  function computeStats(text) {
-    const lines = text.split('\n');
-    const lineCount = lines.length;
-    const charCount = text.length;
-    const encoding = 'utf-8';
-    const spaces = (text.match(/\t/g) || []).length ? 'tab' : 'spaces';
-    return { lineCount, charCount, encoding, spaces };
+  // If no configurable inputs, hide the container
+  if (configurableInputs.length === 0) {
+    if (optionsWrapper) optionsWrapper.style.display = 'none';
+    return;
   }
 
-  function updateStatusForTextarea(textarea) {
-    if (!textarea) return;
-    // Keep stats computation for potential future use, but do not emit unused variables
-    const _stats = computeStats(textarea.value || '');
-    const _pos = textarea.selectionStart || 0;
-    // cursor position computed if needed in future
-    void _stats; void _pos;
-  }
+  // Show the options container
+  if (optionsWrapper) optionsWrapper.style.display = '';
 
-  const outputTextarea = document.getElementById('output-textarea');
-  if (inputTextarea) {
-    ['input','click','keyup','select'].forEach(evt => inputTextarea.addEventListener(evt, () => updateStatusForTextarea(inputTextarea)));
-    // initial
-    setTimeout(() => updateStatusForTextarea(inputTextarea), 50);
-  }
-  if (outputTextarea) {
-    ['input','click','keyup','select'].forEach(evt => outputTextarea.addEventListener(evt, () => updateStatusForTextarea(outputTextarea)));
-    setTimeout(() => updateStatusForTextarea(outputTextarea), 50);
-  }
+  configurableInputs.forEach((inputDef) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'option-wrapper';
+    wrapper.style.marginBottom = '12px';
+
+    const label = document.createElement('label');
+    label.className = 'option-label';
+    label.htmlFor = `opt-${tool.id}-${inputDef.name}`;
+    label.textContent = inputDef.description || capitalizeFirst(inputDef.name.replace(/([A-Z])/g, ' $1').trim());
+    label.style.display = 'block';
+    label.style.marginBottom = '4px';
+    label.style.fontWeight = '500';
+
+    let control;
+
+    // Boolean inputs - checkbox
+    if (inputDef.type === 'boolean') {
+      const checkboxWrapper = document.createElement('div');
+      checkboxWrapper.style.display = 'flex';
+      checkboxWrapper.style.alignItems = 'center';
+      checkboxWrapper.style.gap = '8px';
+
+      control = document.createElement('input');
+      control.type = 'checkbox';
+      control.id = `opt-${tool.id}-${inputDef.name}`;
+      control.checked = typeof inputDef.default === 'boolean' ? inputDef.default : false;
+      control.style.cursor = 'pointer';
+
+      checkboxWrapper.appendChild(control);
+      checkboxWrapper.appendChild(label);
+      wrapper.appendChild(checkboxWrapper);
+    }
+    // Select dropdown for options
+    else if (inputDef.options && Array.isArray(inputDef.options)) {
+      control = document.createElement('select');
+      control.id = `opt-${tool.id}-${inputDef.name}`;
+      control.style.width = '100%';
+      control.style.padding = '6px 8px';
+      control.style.borderRadius = '4px';
+      control.style.border = '1px solid var(--vscode-border, #ccc)';
+      control.style.backgroundColor = 'var(--vscode-editor-bg, white)';
+      control.style.color = 'var(--vscode-foreground, black)';
+
+      inputDef.options.forEach((opt) => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = String(opt);
+        if (inputDef.default !== undefined && String(inputDef.default) === String(opt)) {
+          o.selected = true;
+        }
+        control.appendChild(o);
+      });
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(control);
+    }
+    // Number inputs
+    else if (inputDef.type === 'number') {
+      control = document.createElement('input');
+      control.type = 'number';
+      control.id = `opt-${tool.id}-${inputDef.name}`;
+      control.value = inputDef.default !== undefined ? inputDef.default : '';
+      control.style.width = '100%';
+      control.style.padding = '6px 8px';
+      control.style.borderRadius = '4px';
+      control.style.border = '1px solid var(--vscode-border, #ccc)';
+      control.style.backgroundColor = 'var(--vscode-editor-bg, white)';
+      control.style.color = 'var(--vscode-foreground, black)';
+
+      // Add min/max if specified
+      if (inputDef.min !== undefined) control.min = inputDef.min;
+      if (inputDef.max !== undefined) control.max = inputDef.max;
+      if (inputDef.step !== undefined) control.step = inputDef.step;
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(control);
+    }
+    // Array inputs - textarea for JSON array
+    else if (inputDef.type === 'array') {
+      control = document.createElement('textarea');
+      control.id = `opt-${tool.id}-${inputDef.name}`;
+      control.rows = 3;
+      control.placeholder = 'Enter JSON array, e.g., ["item1", "item2"]';
+      control.value = inputDef.default !== undefined ? JSON.stringify(inputDef.default) : '[]';
+      control.style.width = '100%';
+      control.style.padding = '6px 8px';
+      control.style.borderRadius = '4px';
+      control.style.border = '1px solid var(--vscode-border, #ccc)';
+      control.style.backgroundColor = 'var(--vscode-editor-bg, white)';
+      control.style.color = 'var(--vscode-foreground, black)';
+      control.style.fontFamily = 'monospace';
+      control.style.resize = 'vertical';
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(control);
+    }
+    // String inputs - text input
+    else {
+      control = document.createElement('input');
+      control.type = 'text';
+      control.id = `opt-${tool.id}-${inputDef.name}`;
+      control.value = inputDef.default !== undefined ? inputDef.default : '';
+      control.placeholder = inputDef.description || '';
+      control.style.width = '100%';
+      control.style.padding = '6px 8px';
+      control.style.borderRadius = '4px';
+      control.style.border = '1px solid var(--vscode-border, #ccc)';
+      control.style.backgroundColor = 'var(--vscode-editor-bg, white)';
+      control.style.color = 'var(--vscode-foreground, black)';
+
+      wrapper.appendChild(label);
+      wrapper.appendChild(control);
+    }
+
+    control.id = `opt-${tool.id}-${inputDef.name}`;
+    control.dataset.inputName = inputDef.name;
+    control.dataset.inputType = inputDef.type;
+
+    container.appendChild(wrapper);
+  });
+}
+
+// Minimal fallback used only if the main function isn't available at call time
+function insertFallbackRenderToolOptions(tool) {
+  const container = document.getElementById('tool-options-body');
+  if (!container) return;
+  container.innerHTML = '<div class="option-wrapper"><div class="option-label">No options available</div></div>';
+}
+
+// Dynamic Monaco loader (CDN). Returns a Promise that resolves to `monaco`.
+function defineOatmilkTheme(monaco) {
+  // Define custom Oatmilk theme for Monaco
+  monaco.editor.defineTheme('oatmilk', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '8b8176', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '8b7f6f', fontStyle: 'bold' },
+      { token: 'string', foreground: '9b8b73' },
+      { token: 'number', foreground: 'd4a574' },
+      { token: 'type', foreground: '6b6054' },
+      { token: 'function', foreground: '8b7f6f' },
+      { token: 'variable', foreground: '5a5248' },
+    ],
+    colors: {
+      'editor.background': '#FBF3D1',
+      'editor.foreground': '#5a5248',
+      'editor.lineHighlightBackground': '#DEDED1',
+      'editorLineNumber.foreground': '#8b8176',
+      'editorLineNumber.activeForeground': '#5a5248',
+      'editor.selectionBackground': '#C5C7BC80',
+      'editor.inactiveSelectionBackground': '#DEDED180',
+      'editorCursor.foreground': '#5a5248',
+      'editorWhitespace.foreground': '#C5C7BC',
+      'editorIndentGuide.background': '#C5C7BC',
+      'editorIndentGuide.activeBackground': '#B6AE9F',
+      'editor.selectionHighlightBackground': '#C5C7BC60',
+      'editor.wordHighlightBackground': '#DEDED180',
+      'editor.wordHighlightStrongBackground': '#C5C7BC80',
+      'editorBracketMatch.background': '#DEDED1',
+      'editorBracketMatch.border': '#B6AE9F',
+    }
+  });
+}
+
+function loadMonacoEditor() {
+  return new Promise((resolve, reject) => {
+    if (window.monaco) return resolve(window.monaco);
+
+    const MONACO_VERSION = '0.38.1';
+    // Prefer local node_modules copy to satisfy CSP (script-src 'self') in packaged/renderer contexts
+    const localBase = '../../../node_modules/monaco-editor/min/';
+    const cdnBase = `https://unpkg.com/monaco-editor@${MONACO_VERSION}/min/`;
+
+    // Worker config will reference whichever base we end up using
+    window.MonacoEnvironment = window.MonacoEnvironment || {};
+
+    function setupLoaderAndRequire(base) {
+      try {
+        window.MonacoEnvironment.getWorkerUrl = function (moduleId, label) {
+          const workerSource = `self.MonacoEnvironment={baseUrl:'${base}'};importScripts('${base}vs/base/worker/workerMain.js');`;
+          return 'data:text/javascript;charset=utf-8,' + encodeURIComponent(workerSource);
+        };
+        if (!window.require || !window.require.config) {
+          // If loader was just added, require will be available after loader runs
+          window.require.config({ paths: { vs: base + 'vs' } });
+        } else {
+          window.require.config({ paths: { vs: base + 'vs' } });
+        }
+        window.require(['vs/editor/editor.main'], function () {
+          defineOatmilkTheme(window.monaco);
+          resolve(window.monaco);
+        });
+      } catch (err) {
+        reject(err);
+      }
+    }
+
+    // Try candidates in order: bundled vendor, node_modules, then CDN
+    const vendorBase = '../vendor/monaco/min/';
+    const nodeModulesBase = localBase; // '../../../node_modules/monaco-editor/min/'
+    const candidates = [
+      { base: vendorBase, loader: vendorBase + 'vs/loader.js' },
+      { base: nodeModulesBase, loader: nodeModulesBase + 'vs/loader.js' },
+      { base: cdnBase, loader: cdnBase + 'vs/loader.js' }
+    ];
+
+    let i = 0;
+    function tryNext() {
+      if (i >= candidates.length) {
+        return reject(new Error('Failed to load Monaco loader from vendor, node_modules, and CDN locations'));
+      }
+      const candidate = candidates[i++];
+      const scr = document.createElement('script');
+      scr.src = candidate.loader;
+      scr.onload = () => setupLoaderAndRequire(candidate.base);
+      scr.onerror = () => {
+        // try next candidate
+        tryNext();
+      };
+      document.body.appendChild(scr);
+    }
+
+    tryNext();
+  });
 }
 
 // Run current tool
 async function runCurrentTool() {
   if (!appState.currentTool) return;
-
-  const inputTextarea = document.getElementById("input-textarea");
-  const outputTextarea = document.getElementById("output-textarea");
+  // Support Monaco editors if available
+  const inputTextarea = (window.__monaco_input_editor && typeof window.__monaco_input_editor.getValue === 'function') ? null : document.getElementById("input-textarea");
+  const outputTextarea = (window.__monaco_output_editor && typeof window.__monaco_output_editor.getValue === 'function') ? null : document.getElementById("output-textarea");
   const runBtn = document.getElementById("run-tool-btn");
 
-  if (!inputTextarea || !outputTextarea) return;
+  if (!inputTextarea && !window.__monaco_input_editor) return; // nothing to read
+  if (!outputTextarea && !window.__monaco_output_editor) return; // nothing to write
 
   try {
     runBtn.disabled = true;
     runBtn.textContent = "Running...";
 
     // Prepare input based on tool requirements
-    const input = prepareToolInput(appState.currentTool, inputTextarea.value);
+    const rawInput = window.__monaco_input_editor ? window.__monaco_input_editor.getValue() : inputTextarea.value;
+    const input = prepareToolInput(appState.currentTool, rawInput);
 
     // Run tool
     const result = await appState.runTool(appState.currentTool.id, input);
 
     // Display result
-    outputTextarea.value = formatToolOutput(appState.currentTool, result);
+    const formatted = formatToolOutput(appState.currentTool, result);
+    if (window.__monaco_output_editor) {
+      window.__monaco_output_editor.setValue(formatted);
+    } else if (outputTextarea) {
+      outputTextarea.value = formatted;
+    }
+
+    // Update status bar after output change
+    updateEditorStatus('output');
 
     showSuccess("Tool executed successfully");
   } catch (error) {
     console.error("Tool execution error:", error);
     showError(`Error: ${error.message}`);
-    outputTextarea.value = `Error: ${error.message}`;
+    if (outputTextarea) {
+      outputTextarea.value = `Error: ${error.message}`;
+    }
+    updateEditorStatus('output');
   } finally {
     runBtn.disabled = false;
     runBtn.textContent = "Run";
@@ -351,18 +848,43 @@ function prepareToolInput(tool, inputText) {
   const input = {};
 
   tool.inputs.forEach((inputDef) => {
-    if (inputDef.type === "string") {
-      input[inputDef.name] = inputText;
-    } else if (inputDef.type === "object") {
-      try {
-        input[inputDef.name] = JSON.parse(inputText);
-      } catch {
-        input[inputDef.name] = inputText;
+    const name = inputDef.name;
+
+    // First, try to read a control with id `opt-<tool.id>-<name>`
+    // This handles dropdowns, checkboxes, number inputs, etc.
+    const control = document.getElementById(`opt-${tool.id}-${name}`);
+    if (control) {
+      if (inputDef.type === 'boolean') {
+        input[name] = !!control.checked;
+      } else if (inputDef.type === 'number') {
+        input[name] = control.value === '' ? (inputDef.default || 0) : parseInt(control.value, 10);
+      } else {
+        // treat select/text as string (this handles dropdown selections)
+        input[name] = control.value;
       }
-    } else if (inputDef.type === "number") {
-      input[inputDef.name] = parseInt(inputText) || 1;
-    } else if (inputDef.type === "boolean") {
-      input[inputDef.name] = inputText.toLowerCase() === "true";
+      return;
+    }
+
+    // If no control exists, check if this is a main editor input
+    // Main string inputs (text, json, xml, sql, etc.) come from the editor
+    if (inputDef.type === 'string') {
+      input[name] = inputText;
+      return;
+    }
+
+    // Fallback: parse from inputText if it's JSON/object
+    if (inputDef.type === 'object') {
+      try {
+        input[name] = JSON.parse(inputText);
+      } catch {
+        input[name] = inputText;
+      }
+    } else if (inputDef.type === 'number') {
+      input[name] = parseInt(inputText, 10) || (inputDef.default || 0);
+    } else if (inputDef.type === 'boolean') {
+      input[name] = inputText.toLowerCase ? inputText.toLowerCase() === 'true' : Boolean(inputText);
+    } else {
+      input[name] = inputText;
     }
   });
 
@@ -380,9 +902,13 @@ function formatToolOutput(tool, result) {
 
   // For object outputs
   const outputKeys = tool.outputs.map((o) => o.name);
-  if (outputKeys.length === 1 && result[outputKeys[0]]) {
+  // If the tool defines a single output property, return that property even
+  // if it's an empty string or falsy (we only want to JSON-stringify when
+  // the property is absent or the result is a more complex object).
+  if (outputKeys.length === 1 && Object.prototype.hasOwnProperty.call(result, outputKeys[0])) {
     const value = result[outputKeys[0]];
-    return Array.isArray(value) ? value.join("\n") : String(value);
+    if (Array.isArray(value)) return value.join("\n");
+    return value == null ? '' : String(value);
   }
 
   return JSON.stringify(result, null, 2);
@@ -390,11 +916,147 @@ function formatToolOutput(tool, result) {
 
 // Clear editors
 function clearEditors() {
-  const inputTextarea = document.getElementById("input-textarea");
-  const outputTextarea = document.getElementById("output-textarea");
+  if (window.__monaco_input_editor) {
+    try { window.__monaco_input_editor.setValue(''); } catch (e) { /* ignore */ }
+  } else {
+    const inputTextarea = document.getElementById("input-textarea");
+    if (inputTextarea) inputTextarea.value = "";
+  }
 
-  if (inputTextarea) inputTextarea.value = "";
-  if (outputTextarea) outputTextarea.value = "";
+  if (window.__monaco_output_editor) {
+    try { window.__monaco_output_editor.setValue(''); } catch (e) { /* ignore */ }
+  } else {
+    const outputTextarea = document.getElementById("output-textarea");
+    if (outputTextarea) outputTextarea.value = "";
+  }
+
+  // Update status bars after clearing
+  updateEditorStatus('input');
+  updateEditorStatus('output');
+}
+
+// Update editor status bar
+function updateEditorStatus(editorType) {
+  const prefix = editorType === 'input' ? 'input' : 'output';
+  const lineCountEl = document.getElementById(`${prefix}-line-count`);
+  const lineNoEl = document.getElementById(`${prefix}-line-no`);
+  const colNoEl = document.getElementById(`${prefix}-col-no`);
+  const encodingEl = document.getElementById(`${prefix}-encoding`);
+  const spacesEl = document.getElementById(`${prefix}-spaces`);
+
+  if (!lineCountEl || !lineNoEl || !colNoEl) return;
+
+  let content = '';
+  let lineNo = 1;
+  let colNo = 1;
+  let hasTabIndent = false;
+
+  if (editorType === 'input') {
+    if (window.__monaco_input_editor) {
+      const editor = window.__monaco_input_editor;
+      const model = editor.getModel();
+      const position = editor.getPosition();
+      content = model.getValue();
+      lineNo = position.lineNumber;
+      colNo = position.column;
+      // Check if content has tabs
+      hasTabIndent = /^\t/m.test(content);
+    } else {
+      const textarea = document.getElementById('input-textarea');
+      if (textarea) {
+        content = textarea.value;
+        const pos = textarea.selectionStart || 0;
+        const beforeCursor = content.substring(0, pos);
+        const lines = beforeCursor.split('\n');
+        lineNo = lines.length;
+        colNo = lines[lines.length - 1].length + 1;
+        hasTabIndent = /^\t/m.test(content);
+      }
+    }
+  } else {
+    if (window.__monaco_output_editor) {
+      const editor = window.__monaco_output_editor;
+      const model = editor.getModel();
+      const position = editor.getPosition();
+      content = model.getValue();
+      lineNo = position ? position.lineNumber : 1;
+      colNo = position ? position.column : 1;
+      hasTabIndent = /^\t/m.test(content);
+    } else {
+      const textarea = document.getElementById('output-textarea');
+      if (textarea) {
+        content = textarea.value;
+        const pos = textarea.selectionStart || 0;
+        const beforeCursor = content.substring(0, pos);
+        const lines = beforeCursor.split('\n');
+        lineNo = lines.length;
+        colNo = lines[lines.length - 1].length + 1;
+        hasTabIndent = /^\t/m.test(content);
+      }
+    }
+  }
+
+  const lineCount = content.split('\n').length;
+  const encoding = 'UTF-8';
+  const indentType = hasTabIndent ? 'Tabs' : 'Spaces';
+
+  lineCountEl.textContent = lineCount;
+  lineNoEl.textContent = lineNo;
+  colNoEl.textContent = colNo;
+  if (encodingEl) encodingEl.textContent = encoding;
+  if (spacesEl) spacesEl.textContent = indentType;
+}
+
+// Copy editor content to clipboard
+function copyToClipboard(editorType) {
+  let content = '';
+
+  if (editorType === 'input') {
+    if (window.__monaco_input_editor) {
+      content = window.__monaco_input_editor.getValue();
+    } else {
+      const textarea = document.getElementById('input-textarea');
+      if (textarea) content = textarea.value;
+    }
+  } else if (editorType === 'output') {
+    if (window.__monaco_output_editor) {
+      content = window.__monaco_output_editor.getValue();
+    } else {
+      const textarea = document.getElementById('output-textarea');
+      if (textarea) content = textarea.value;
+    }
+  }
+
+  if (!content) {
+    showStatus('Nothing to copy', 'info');
+    return;
+  }
+
+  // Use the Clipboard API
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(content)
+      .then(() => showSuccess('Copied to clipboard'))
+      .catch((err) => {
+        console.error('Failed to copy:', err);
+        showError('Failed to copy to clipboard');
+      });
+  } else {
+    // Fallback for older browsers
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = content;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showSuccess('Copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy:', err);
+      showError('Failed to copy to clipboard');
+    }
+  }
 }
 
 // Initialize command palette
@@ -489,7 +1151,7 @@ function filterTools(query) {
 // Show the index page view (tools/conversions)
 function showIndexView() {
   console.log('showIndexView() called');
-  
+
   // Hide settings
   const settingsWrapper = document.getElementById('settings-wrapper');
   if (settingsWrapper) {
@@ -551,7 +1213,7 @@ function showIndexView() {
 // Show the settings page view
 function showSettingsView() {
   console.log('showSettingsView() called');
-  
+
   // Hide editor-split
   const editorSplit = document.querySelector('.editor-split');
   if (editorSplit) {
@@ -591,7 +1253,7 @@ function showSettingsView() {
     console.log('Shown settings-wrapper, display:', window.getComputedStyle(settingsWrapper).display);
     console.log('settings-wrapper visibility:', window.getComputedStyle(settingsWrapper).visibility);
     console.log('settings-wrapper height:', window.getComputedStyle(settingsWrapper).height);
-    
+
     // Check if settings content is inside
     const settingsView = settingsWrapper.querySelector('.settings-view');
     if (settingsView) {
@@ -609,21 +1271,26 @@ function showSettingsView() {
   if (titleEl) titleEl.textContent = 'Settings';
   if (descEl) descEl.textContent = 'Configure Dev2lz preferences';
 
-  // Wire up theme toggle button
-  const themeToggle = document.getElementById('theme-toggle');
-  if (themeToggle) {
-    const newThemeToggle = themeToggle.cloneNode(true);
-    themeToggle.parentNode.replaceChild(newThemeToggle, themeToggle);
-    
-    newThemeToggle.addEventListener('click', () => {
-      const newTheme = appState.theme === 'dark' ? 'light' : 'dark';
-      appState.setTheme(newTheme);
-      const label = document.getElementById('theme-label');
-      if (label) label.textContent = newTheme === 'dark' ? 'Dark' : 'Light';
+  // Wire up theme selector dropdown
+  const themeSelector = document.getElementById('theme-selector');
+  if (themeSelector) {
+    const newThemeSelector = themeSelector.cloneNode(true);
+    themeSelector.parentNode.replaceChild(newThemeSelector, themeSelector);
+
+    // Set current theme
+    newThemeSelector.value = appState.theme || 'light';
+
+    newThemeSelector.addEventListener('change', (e) => {
+      const selectedTheme = e.target.value;
+      appState.setTheme(selectedTheme);
+      // Update body class for theme
+      document.body.className = document.body.className.replace(/theme-\w+/g, '');
+      document.body.classList.add(`theme-${selectedTheme}`);
+      // Save to localStorage
+      localStorage.setItem('app-theme', selectedTheme);
+      // Update Monaco editor theme if editors exist
+      updateMonacoTheme(selectedTheme);
     });
-    
-    const label = document.getElementById('theme-label');
-    if (label) label.textContent = appState.theme === 'dark' ? 'Dark' : 'Light';
   }
 
   // Wire up VS Code theme toggle
@@ -695,13 +1362,34 @@ document.addEventListener('click', (e) => {
 
 
 
+// Update Monaco editor theme based on app theme
+function updateMonacoTheme(selectedTheme) {
+  if (!window.monaco) return;
+  
+  let monacoTheme = 'vs';
+  if (selectedTheme === 'dark') {
+    monacoTheme = 'vs-dark';
+  } else if (selectedTheme === 'oatmilk') {
+    monacoTheme = 'oatmilk';
+  }
+  
+  // Update both editors if they exist
+  try {
+    if (window.__monaco_input_editor) {
+      monaco.editor.setTheme(monacoTheme);
+    }
+  } catch (err) {
+    console.warn('Failed to update Monaco theme', err);
+  }
+}
+
 // VS Code palette toggle
 async function applySavedVSCodeTheme() {
   try {
     const settings = await window.electronAPI.getSettings();
     const vscodeTheme = settings && settings.vscodeTheme ? settings.vscodeTheme : null;
     if (vscodeTheme) {
-      document.body.classList.remove('vscode-dark','vscode-light');
+      document.body.classList.remove('vscode-dark', 'vscode-light');
       document.body.classList.add(vscodeTheme === 'dark' ? 'vscode-dark' : 'vscode-light');
     }
     updateVSCodeToggleLabel();
@@ -722,7 +1410,7 @@ async function toggleVSCodeTheme() {
   if (!btn) return;
   const isDark = document.body.classList.contains('vscode-dark');
   const newTheme = isDark ? 'light' : 'dark';
-  document.body.classList.remove('vscode-dark','vscode-light');
+  document.body.classList.remove('vscode-dark', 'vscode-light');
   document.body.classList.add(newTheme === 'dark' ? 'vscode-dark' : 'vscode-light');
   updateVSCodeToggleLabel();
   try {
@@ -745,13 +1433,13 @@ function setupGlobalEventListeners() {
   });
 
   // Listen for updates
-    window.electronAPI.onUpdateAvailable((info) => {
-      showNotification(`Update available: v${info.version}`);
-    });
+  window.electronAPI.onUpdateAvailable((info) => {
+    showNotification(`Update available: v${info.version}`);
+  });
 
-    window.electronAPI.onUpdateDownloaded((_info) => {
-      showNotification("Update downloaded. Restart to install.", true);
-    });
+  window.electronAPI.onUpdateDownloaded((_info) => {
+    showNotification("Update downloaded. Restart to install.", true);
+  });
 }
 
 // Utility functions
@@ -825,17 +1513,29 @@ function setupSidebarResizer(resizer) {
   const sidebar = document.getElementById('sidebar');
   let startX; let startWidth; let dragging = false;
 
+  // Restore saved width
+  const savedWidth = localStorage.getItem('sidebarWidth');
+  if (savedWidth) {
+    sidebar.style.width = savedWidth;
+  }
+
   const onMouseMove = (e) => {
     if (!dragging) return;
     const dx = e.clientX - startX;
-    sidebar.style.width = `${Math.max(160, startWidth + dx)}px`;
+    const newWidth = Math.max(160, Math.min(400, startWidth + dx)); // Min 160px, max 400px
+    sidebar.style.width = `${newWidth}px`;
   };
 
   const onMouseUp = () => {
     dragging = false;
     document.body.style.cursor = '';
+    document.body.style.userSelect = '';
     window.removeEventListener('mousemove', onMouseMove);
     window.removeEventListener('mouseup', onMouseUp);
+
+    // Save the new width
+    const currentWidth = window.getComputedStyle(sidebar).width;
+    localStorage.setItem('sidebarWidth', currentWidth);
   };
 
   resizer.addEventListener('mousedown', (e) => {
@@ -843,8 +1543,10 @@ function setupSidebarResizer(resizer) {
     startX = e.clientX;
     startWidth = parseInt(window.getComputedStyle(sidebar).width, 10);
     document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none'; // Prevent text selection during drag
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    e.preventDefault(); // Prevent default drag behavior
   });
 }
 
@@ -894,6 +1596,9 @@ function toggleSidebar() {
   const collapsed = sidebar.classList.toggle('collapsed');
   console.log('Sidebar collapsed:', collapsed, 'width:', window.getComputedStyle(sidebar).width);
 
+  // Save state to localStorage
+  localStorage.setItem('sidebarCollapsed', collapsed);
+
   // Update aria-expanded on all toggle buttons
   const toggles = document.querySelectorAll('.toggle-sidebar');
   toggles.forEach((btn) => {
@@ -933,7 +1638,7 @@ function attachEditorStatusListeners() {
     void _stats; void _pos; void _line; void _col;
   }
 
-  ['input-editor','output-editor'].forEach((editorId) => {
+  ['input-editor', 'output-editor'].forEach((editorId) => {
     const editor = document.getElementById(editorId);
     if (!editor) return;
     editor.addEventListener('input', () => updateStatus(editorId));

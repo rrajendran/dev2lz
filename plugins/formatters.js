@@ -1,20 +1,43 @@
 const xmlFormatter = require("xml-formatter");
+const { getToolMeta } = require("./string-tools");
 
 const jsonFormatter = {
   id: "json-formatter",
   name: "JSON Formatter",
-  category: "whitespace_and_formatting",
+  category: "formatters",
   description: "Format and validate JSON",
-  inputs: [{ name: "json", type: "string" }],
+  inputs: [
+    { name: "json", type: "string" },
+    { name: "indent", type: "number", description: "Indentation spaces", default: 2, min: 0, max: 10 }
+  ],
   outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    if (!input.json || typeof input.json !== 'string' || !input.json.trim()) {
+      throw new Error('Invalid JSON: must be a non-empty string');
+    }
+
+    try {
+      JSON.parse(input.json);
+      return { json: input.json };
+    } catch (error) {
+      throw error;
+    }
+  },
   run: async (input) => {
     try {
+      // console.log("Input received for JSON formatting." + JSON.stringify(input.key()));
       const obj = JSON.parse(input.json);
-      const formatted = JSON.stringify(obj, null, 2);
+      const indent = typeof input.indent === "number" ? input.indent : 2;
+      console.log("Using indent:", input.indent);
+      const formatted = JSON.stringify(obj, null, indent);
       return { formatted, valid: true };
     } catch (error) {
       return {
-        formatted: input.json,
+        formatted: input.json || '',
         valid: false,
         error: error && error.message ? error.message : String(error),
       };
@@ -25,86 +48,144 @@ const jsonFormatter = {
 const xmlFormatterTool = {
   id: "xml-formatter",
   name: "XML Formatter",
-  category: "whitespace_and_formatting",
+  category: "formatters",
   description: "Format and beautify XML",
-  inputs: [{ name: "xml", type: "string" }],
+  inputs: [
+    { name: "xml", type: "string" },
+    { name: "indent", type: "string", description: "Indentation string", default: "  ", options: ["  ", "    ", "\t"] }
+  ],
   outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    if (!input.xml || typeof input.xml !== 'string' || !input.xml.trim()) {
+      throw new Error('Invalid XML: must be a non-empty string');
+    }
+
+    return { xml: input.xml };
+  },
   run: async (input) => {
     try {
+      const indent = input.indent || "  ";
       const formatted = xmlFormatter(input.xml, {
-        indentation: "  ",
+        indentation: indent,
         collapseContent: true,
       });
       return { formatted };
     } catch (error) {
       return {
-        formatted: input.xml,
+        formatted: input.xml || '',
         error: error && error.message ? error.message : String(error),
       };
     }
   },
 };
 
+const sqlFormatterLib = require("sql-formatter");
+
 const sqlFormatter = {
   id: "sql-formatter",
   name: "SQL Formatter",
-  category: "whitespace_and_formatting",
-  description: "Format SQL queries",
-  inputs: [{ name: "sql", type: "string" }],
+  category: "formatters",
+  description: "Format SQL queries using sql-formatter library",
+  inputs: [
+    { name: "sql", type: "string" },
+    {
+      name: "dialect",
+      type: "string",
+      description: "SQL dialect (e.g., sql, mysql, postgresql, spark, sqlite, db2, plsql)",
+      default: "sql",
+      options: ["sql", "mysql", "postgresql", "spark", "sqlite", "db2", "plsql"],
+    },
+    {
+      name: "uppercase",
+      type: "boolean",
+      description: "Uppercase keywords",
+      default: true,
+    },
+    {
+      name: "indent",
+      type: "string",
+      description: "Indentation characters",
+      default: "  ",
+      options: ["  ", "    ", "\t"],
+    },
+    {
+      name: "linesBetweenQueries",
+      type: "number",
+      description: "Number of lines between separate queries",
+      default: 2,
+    },
+  ],
   outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    const sql = input.sql || "";
+    if (!sql.trim()) {
+      throw new Error('Invalid SQL: must be a non-empty string');
+    }
+
+    return { sql };
+  },
   run: async (input) => {
-    // Simple SQL formatter (can be enhanced with sql-formatter package)
-    let formatted = input.sql;
-    const keywords = [
-      "SELECT",
-      "FROM",
-      "WHERE",
-      "JOIN",
-      "LEFT JOIN",
-      "RIGHT JOIN",
-      "INNER JOIN",
-      "ON",
-      "AND",
-      "OR",
-      "ORDER BY",
-      "GROUP BY",
-      "HAVING",
-      "LIMIT",
-      "OFFSET",
-      "INSERT INTO",
-      "VALUES",
-      "UPDATE",
-      "SET",
-      "DELETE FROM",
-    ];
+    try {
+      const dialect = input.dialect || input.dialect === 0 ? input.dialect : "sql";
+      const uppercase = typeof input.uppercase === "boolean" ? input.uppercase : true;
+      const indent = typeof input.indent === "string" ? input.indent : "  ";
+      const linesBetweenQueries =
+        typeof input.linesBetweenQueries === "number" ? input.linesBetweenQueries : 2;
 
-    keywords.forEach((keyword) => {
-      const regex = new RegExp(`\\b${keyword}\\b`, "gi");
-      formatted = formatted.replace(regex, `\n${keyword}`);
-    });
+      const options = {
+        language: dialect,
+        uppercase: uppercase,
+        indent: indent,
+        linesBetweenQueries: linesBetweenQueries,
+      };
 
-    formatted = formatted
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0)
-      .join("\n");
-
-    return { formatted };
+      const formatted = sqlFormatterLib.format(input.sql, options);
+      return { formatted };
+    } catch (error) {
+      return {
+        formatted: input.sql,
+        error: error && error.message ? error.message : String(error),
+      };
+    }
   },
 };
 
 const htmlFormatter = {
   id: "html-formatter",
   name: "HTML Formatter",
-  category: "whitespace_and_formatting",
+  category: "formatters",
   description: "Format and beautify HTML",
-  inputs: [{ name: "html", type: "string" }],
+  inputs: [
+    { name: "html", type: "string" },
+    { name: "indentSize", type: "number", description: "Indentation size", default: 2, min: 0, max: 10 }
+  ],
   outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    const html = input.html || '';
+    if (!html.trim()) {
+      throw new Error('Invalid HTML: must be a non-empty string');
+    }
+
+    return { html };
+  },
   run: async (input) => {
-    // Simple HTML formatter
-    let formatted = input.html;
-    let indent = 0;
-    const indentSize = 2;
+    try {
+      // Simple HTML formatter
+      let formatted = input.html;
+      let indent = 0;
+      const indentSize = typeof input.indentSize === "number" ? input.indentSize : 2;
 
     formatted = formatted
       .replace(/>\s*</g, ">\n<")
@@ -130,24 +211,43 @@ const htmlFormatter = {
       .join("\n");
 
     return { formatted };
+    } catch (error) {
+      return {
+        formatted: input.html || '',
+        error: error && error.message ? error.message : String(error),
+      };
+    }
   },
 };
 
 const markdownFormatter = {
   id: "markdown-formatter",
   name: "Markdown Formatter",
-  category: "whitespace_and_formatting",
+  category: "formatters",
   description: "Format Markdown text",
   inputs: [{ name: "markdown", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    const markdown = input.markdown || '';
+    if (!markdown.trim()) {
+      throw new Error('Invalid Markdown: must be a non-empty string');
+    }
+
+    return { markdown };
+  },
   run: async (input) => {
-    // Simple markdown formatting
-    let formatted = input.markdown;
+    try {
+      // Simple markdown formatting
+      let formatted = input.markdown;
 
     // Normalize line endings
     formatted = formatted.replace(/\r\n/g, "\n");
 
-    // Remove trailing whitespace
+    // Remove trailing formatters
     formatted = formatted
       .split("\n")
       .map((line) => line.trimEnd())
@@ -157,6 +257,12 @@ const markdownFormatter = {
     formatted = formatted.replace(/\n{3,}/g, "\n\n");
 
     return { formatted };
+    } catch (error) {
+      return {
+        formatted: input.markdown || '',
+        error: error && error.message ? error.message : String(error),
+      };
+    }
   },
 };
 

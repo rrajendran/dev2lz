@@ -1,0 +1,51 @@
+<!-- Settings partial for Dev2lz -->
+<!-- This file is included into index.html and toggled by renderer.js -->
+<!-- Two-column layout: left nav (Appearance, About) and right content area -->
+<div class="settings-view" id="settings-view">
+  <div class="settings-layout">
+    <aside class="settings-sidebar">
+      <nav class="settings-nav">
+        <ul>
+          <li><a href="#appearance" data-panel="appearance" class="active">Appearance</a></li>
+          <li><a href="#about" data-panel="about">About</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <section class="settings-content">
+      <!-- Appearance panel -->
+      <div class="settings-panel" id="appearance">
+        <h2>Appearance</h2>
+        <div class="setting-item">
+          <label>Theme</label>
+          <div class="setting-controls">
+            <select id="theme-selector" class="input" style="width: auto; padding: 8px 12px;">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="oatmilk">Oatmilk</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>VS Code Theme</label>
+          <div class="setting-controls">
+            <button id="vscode-theme-toggle" class="btn">Toggle VS Code Theme</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- About panel -->
+      <div class="settings-panel" id="about" style="display:none">
+        <h2>About</h2>
+        <div class="setting-item">
+          <label>Version</label>
+          <div class="setting-value">1.0.0</div>
+        </div>
+      </div>
+
+      <!-- Extra spacer for consistent layout -->
+      <div class="settings-footer">
+        <p class="small-muted">Dev2lz — Developer Utilities</p>
+      </div>
+    </section>
+  </div>
+</div>

@@ -106,6 +106,17 @@ ipcMain.handle("run-tool", async (event, toolId, input) => {
     return await pluginManager.runTool(toolId, input);
   } catch (error) {
     console.error("Error running tool:", error);
+    
+    // Show validation errors as Electron notifications
+    if (error.isValidationError) {
+      const { Notification } = require('electron');
+      new Notification({
+        title: 'Validation Error',
+        body: error.message,
+        icon: undefined,
+      }).show();
+    }
+    
     throw error;
   }
 });
@@ -169,6 +180,11 @@ ipcMain.handle("save-editor-state", async (event, state) => {
 
 ipcMain.handle("get-editor-state", async () => {
   return storageManager.getEditorState();
+});
+
+// Clear store
+ipcMain.handle("clear-store", async (event, storeName) => {
+  return storageManager.clearStore(storeName);
 });
 
 // App lifecycle
