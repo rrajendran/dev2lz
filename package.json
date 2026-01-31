@@ -1,6 +1,6 @@
 {
   "name": "dev2lz",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "description": "A cross-platform desktop app for developer utilities (converters, formatters, generators)",
   "main": "src/main/main.js",
   "author": "Dev2lz Team",
