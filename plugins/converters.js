@@ -5,7 +5,7 @@ const { getToolMeta } = require("./string-tools");
 const jsonToYaml = {
   id: "json-to-yaml",
   name: "JSON to YAML",
-  category: "structure_conversion",
+  category: "file_conversion",
   description: "Convert JSON to YAML format",
   inputs: [{ name: "json", type: "string" }],
   outputs: [{ name: "yaml", type: "string" }],
@@ -34,7 +34,7 @@ const jsonToYaml = {
 const yamlToJson = {
   id: "yaml-to-json",
   name: "YAML to JSON",
-  category: "structure_conversion",
+  category: "file_conversion",
   description: "Convert YAML to JSON format",
   inputs: [{ name: "yaml", type: "string" }],
   outputs: [{ name: "json", type: "string" }],
@@ -66,7 +66,7 @@ const yamlToJson = {
 const jsonToXml = {
   id: "json-to-xml",
   name: "JSON to XML",
-  category: "structure_conversion",
+  category: "file_conversion",
   description: "Convert JSON to XML format",
   inputs: [{ name: "json", type: "string" }],
   outputs: [{ name: "xml", type: "string" }],
@@ -96,7 +96,7 @@ const jsonToXml = {
 const xmlToJson = {
   id: "xml-to-json",
   name: "XML to JSON",
-  category: "structure_conversion",
+  category: "file_conversion",
   description: "Convert XML to JSON format",
   inputs: [{ name: "xml", type: "string" }],
   outputs: [{ name: "json", type: "string" }],

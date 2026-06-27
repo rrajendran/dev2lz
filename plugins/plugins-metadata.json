@@ -7,7 +7,17 @@
       "category": "formatters",
       "short_description": "Format and validate JSON",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "json"
+    },
+    "yaml-formatter": {
+      "id": "yaml-formatter",
+      "name": "YAML Formatter",
+      "category": "formatters",
+      "short_description": "Format and validate YAML",
+      "description": "",
+      "enabled": true,
+      "mode": "yaml"
     },
     "xml-formatter": {
       "id": "xml-formatter",
@@ -15,7 +25,8 @@
       "category": "formatters",
       "short_description": "Format and beautify XML",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "xml"
     },
     "sql-formatter": {
       "id": "sql-formatter",
@@ -23,7 +34,8 @@
       "category": "formatters",
       "short_description": "Format SQL queries",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "sql"
     },
     "html-formatter": {
       "id": "html-formatter",
@@ -31,7 +43,8 @@
       "category": "formatters",
       "short_description": "Format and beautify HTML",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "html"
     },
     "markdown-formatter": {
       "id": "markdown-formatter",
@@ -39,42 +52,47 @@
       "category": "formatters",
       "short_description": "Format Markdown text",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "markdown"
     }
   },
-  "structure_conversion": {
+  "file_conversion": {
     "enabled": true,
     "json-to-yaml": {
       "id": "json-to-yaml",
       "name": "JSON to YAML",
-      "category": "structure_conversion",
+      "category": "file_conversion",
       "short_description": "Convert JSON to YAML",
       "description": "",
-      "enabled": true
-    },
-    "yaml-to-json": {
-      "id": "yaml-to-json",
-      "name": "YAML to JSON",
-      "category": "structure_conversion",
-      "short_description": "Convert YAML to JSON",
-      "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "json"
     },
     "json-to-xml": {
       "id": "json-to-xml",
       "name": "JSON to XML",
-      "category": "structure_conversion",
+      "category": "file_conversion",
       "short_description": "Convert JSON to XML",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "json"
     },
     "xml-to-json": {
       "id": "xml-to-json",
       "name": "XML to JSON",
-      "category": "structure_conversion",
+      "category": "file_conversion",
       "short_description": "Convert XML to JSON",
       "description": "",
-      "enabled": true
+      "enabled": true,
+      "mode": "xml"
+    },
+    "yaml-to-json": {
+      "id": "yaml-to-json",
+      "name": "YAML to JSON",
+      "category": "file_conversion",
+      "short_description": "Convert YAML to JSON",
+      "description": "",
+      "enabled": true,
+      "mode": "yaml"
     }
   },
   "generators": {
@@ -622,6 +640,18 @@
       "short_description": "HMAC (with key)",
       "description": "",
       "enabled": true
+    }
+  },
+  "diagrams": {
+    "enabled": true,
+    "mermaid-diagram": {
+      "id": "mermaid-diagram",
+      "name": "Mermaid Diagram",
+      "category": "diagrams",
+      "short_description": "Create Mermaid diagrams with live preview",
+      "description": "",
+      "enabled": true,
+      "mode": "markdown"
     }
   },
   "escaping": {

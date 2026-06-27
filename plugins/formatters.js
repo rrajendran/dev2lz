@@ -1,4 +1,6 @@
 const xmlFormatter = require("xml-formatter");
+const yaml = require("js-yaml");
+const { marked } = require("marked");
 const { getToolMeta } = require("./string-tools");
 
 const jsonFormatter = {
@@ -38,6 +40,44 @@ const jsonFormatter = {
     } catch (error) {
       return {
         formatted: input.json || '',
+        valid: false,
+        error: error && error.message ? error.message : String(error),
+      };
+    }
+  },
+};
+
+const yamlFormatter = {
+  id: "yaml-formatter",
+  name: "YAML Formatter",
+  category: "formatters",
+  description: "Format and validate YAML",
+  inputs: [
+    { name: "yaml", type: "string" },
+    { name: "indent", type: "number", description: "Indentation spaces", default: 2, min: 0, max: 10 }
+  ],
+  outputs: [{ name: "formatted", type: "string" }],
+  validate: async (input) => {
+    if (!input || typeof input !== 'object') {
+      throw new Error('Invalid input: expected an object');
+    }
+
+    if (!input.yaml || typeof input.yaml !== 'string' || !input.yaml.trim()) {
+      throw new Error('Invalid YAML: must be a non-empty string');
+    }
+
+    // For YAML, we allow invalid YAML to proceed to run, where it will be handled
+    return { yaml: input.yaml };
+  },
+  run: async (input) => {
+    try {
+      const obj = yaml.load(input.yaml);
+      const indent = typeof input.indent === "number" ? input.indent : 2;
+      const formatted = yaml.dump(obj, { indent });
+      return { formatted, valid: true };
+    } catch (error) {
+      return {
+        formatted: input.yaml || '',
         valid: false,
         error: error && error.message ? error.message : String(error),
       };
@@ -224,7 +264,7 @@ const markdownFormatter = {
   id: "markdown-formatter",
   name: "Markdown Formatter",
   category: "formatters",
-  description: "Format Markdown text",
+  description: "Format Markdown text and render Mermaid diagrams",
   inputs: [{ name: "markdown", type: "string" }],
   outputs: [{ name: "formatted", type: "string" }],
   validate: async (input) => {
@@ -241,22 +281,44 @@ const markdownFormatter = {
   },
   run: async (input) => {
     try {
-      // Simple markdown formatting
       let formatted = input.markdown;
 
-    // Normalize line endings
-    formatted = formatted.replace(/\r\n/g, "\n");
+      // Normalize line endings
+      formatted = formatted.replace(/\r\n/g, "\n");
 
-    // Remove trailing formatters
-    formatted = formatted
-      .split("\n")
-      .map((line) => line.trimEnd())
-      .join("\n");
+      // Remove trailing whitespace per line
+      formatted = formatted
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .join("\n");
 
-    // Ensure single blank line between blocks
-    formatted = formatted.replace(/\n{3,}/g, "\n\n");
+      // Ensure single blank line between blocks
+      formatted = formatted.replace(/\n{3,}/g, "\n\n");
 
-    return { formatted };
+      // Render HTML using marked, preserving mermaid code blocks for client-side rendering
+      const renderer = new marked.Renderer();
+      renderer.code = function ({ text, lang }) {
+        if (lang === 'mermaid') {
+          // Robustly strip markdown fences if they were incorrectly included in the text
+          // This handles cases where the closing backticks were misparsed as part of the content
+          const cleanedText = text.replace(/^`{3,}/, '').replace(/`{3,}\s*$/, '');
+          const escaped = cleanedText
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          return `<pre class="mermaid">${escaped}</pre>`;
+        }
+        const escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const langAttr = lang ? ` class="language-${lang}"` : '';
+        return `<pre><code${langAttr}>${escaped}</code></pre>`;
+      };
+
+      const rendered = marked(formatted, { renderer });
+
+      return { formatted, rendered };
     } catch (error) {
       return {
         formatted: input.markdown || '',
@@ -268,6 +330,7 @@ const markdownFormatter = {
 
 module.exports = {
   jsonFormatter,
+  yamlFormatter,
   xmlFormatterTool,
   sqlFormatter,
   htmlFormatter,

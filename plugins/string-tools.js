@@ -12,6 +12,14 @@ const REGEX_DIGITS = /\d+/g;
 const REGEX_LETTERS = /[A-Za-z]+/g;
 const REGEX_UNICODE_ESCAPE = /\\u[0-9a-fA-F]{4}/g;
 
+const _ = require('lodash');
+const str_case = require('stringcase');
+const diacritics = require('diacritics');
+const _slugify = require('slugify');
+const he = require('he');
+const shellQuote = require('shell-quote');
+const escapeStringRegexp = require('escape-string-regexp');
+
 // Load metadata for tool definitions
 const metadata = require('./plugins-metadata.json');
 
@@ -220,11 +228,11 @@ function removeAccents(str) {
 }
 
 function removePunctuation(str) {
-  return str.replace(/[\p{P}\p{S}]/gu, "");
+  return str.replace(/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/g, "");
 }
 
 function removeEmojis(str) {
-  return str.replace(/\p{Emoji_Presentation}|\p{Extended_Pictographic}/gu, "");
+  return str.replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, "");
 }
 
 function keepOnlyDigits(str) {
@@ -260,18 +268,15 @@ function normalizeSpaces(str) {
 }
 
 function tabsToSpaces(str, tabWidth = 1) {
-  return str.replace(/\t/g, " ".repeat(tabWidth));
+  const width = Number.isInteger(tabWidth) && tabWidth > 0 ? tabWidth : 1;
+  return str.replace(/\t/g, ' '.repeat(width));
 }
+
 
 function spacesToTabs(str, tabWidth = 2) {
-  if (tabWidth <= 0) return str;
-
-  return str.replace(
-    new RegExp(`^( {${tabWidth}})+`, 'gm'),
-    match => '\t'.repeat(match.length / tabWidth)
-  );
+  const width = Number.isInteger(tabWidth) && tabWidth > 0 ? tabWidth : 2;
+  return str.replace(new RegExp(` {${width}}`, 'g'), '\t');
 }
-
 
 function newlinesToSpaces(str) {
   return str.replace(REGEX_NEWLINES_TO_SPACES, " ");
@@ -569,7 +574,7 @@ module.exports = {
       { name: "tabWidth", type: "number" },
     ],
     outputs: [{ name: "result", type: "string" }],
-    run: async ({ text, tabWidth = 4 }) => ({
+    run: async ({ text, tabWidth = 2 }) => ({
       result: tabsToSpaces(text || "", tabWidth),
     }),
   },
@@ -580,7 +585,7 @@ module.exports = {
       { name: "tabWidth", type: "number" },
     ],
     outputs: [{ name: "result", type: "string" }],
-    run: async ({ text, tabWidth = 4 }) => ({
+    run: async ({ text, tabWidth = 2 }) => ({
       result: spacesToTabs(text || "", tabWidth),
     }),
   },

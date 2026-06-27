@@ -119,11 +119,20 @@
               <div class="editor-pane" id="output-pane">
                 <div class="editor-header">
                   <h3>Output</h3>
-                  <button class="icon-btn copy-btn" id="copy-output-btn" title="Copy to Clipboard">
-                    <i class="fas fa-copy"></i>
-                  </button>
+                  <div class="output-header-actions">
+                    <button class="icon-btn" id="preview-toggle-btn" title="Toggle Preview" style="display:none">
+                      <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="icon-btn copy-btn" id="copy-output-btn" title="Copy to Clipboard">
+                      <i class="fas fa-copy"></i>
+                    </button>
+                    <button class="icon-btn" id="download-md-btn" title="Download as .md">
+                      <i class="fas fa-download"></i>
+                    </button>
+                  </div>
                 </div>
                 <div class="editor-container" id="output-editor"></div>
+                <div id="markdown-preview" class="markdown-preview" style="display:none"></div>
                 <div class="editor-status-bar" id="output-status">
                   <span class="status-item">
                     <span class="status-label">Lines:</span>
@@ -139,6 +148,55 @@
                   </span>
                   <span class="status-item" id="output-encoding">UTF-8</span>
                   <span class="status-item" id="output-spaces">Spaces</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Diagram view (Mermaid) - shown instead of editor-split for diagram tools -->
+            <div id="diagram-view" style="display:none">
+              <div class="diagram-split">
+                <div class="diagram-editor-pane" id="diagram-editor-pane">
+                  <div class="diagram-pane-header">
+                    <h3>Mermaid Code</h3>
+                    <div class="diagram-editor-actions">
+                      <button class="icon-btn" id="diagram-copy-code-btn" title="Copy code">
+                        <i class="fas fa-copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="diagram-monaco-container" class="diagram-monaco-container"></div>
+                </div>
+                <div class="split-resizer" id="diagram-resizer"></div>
+                <div class="diagram-preview-pane" id="diagram-preview-pane">
+                  <div class="diagram-pane-header">
+                    <h3>Mermaid Preview</h3>
+                    <div class="diagram-toolbar">
+                      <button class="icon-btn" id="diagram-zoom-in-btn" title="Zoom In">
+                        <i class="fas fa-search-plus"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-zoom-out-btn" title="Zoom Out">
+                        <i class="fas fa-search-minus"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-zoom-reset-btn" title="Fit to screen">
+                        <i class="fas fa-expand"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-hand-btn" title="Pan mode">
+                        <i class="fas fa-hand-paper"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-download-png-btn" title="Download as PNG">
+                        <i class="fas fa-file-image"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-detach-btn" title="Detach to new window">
+                        <i class="fas fa-external-link-alt"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="diagram-preview-container" class="diagram-preview-container">
+                    <div id="diagram-preview-content" class="diagram-preview-content">
+                      <div id="diagram-preview-inner" class="diagram-preview-inner"></div>
+                    </div>
+                    <div id="diagram-error-msg" class="diagram-error-msg" style="display:none"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -165,6 +223,7 @@
                           <label>Theme</label>
                           <div class="setting-controls">
                             <select id="theme-selector" class="input" style="width: auto; padding: 8px 12px;">
+                              <option value="system">System (follows OS)</option>
                               <option value="light">Light</option>
                               <option value="dark">Dark</option>
                               <option value="oatmilk">Oatmilk</option>

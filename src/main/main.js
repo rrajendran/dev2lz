@@ -6,6 +6,7 @@ const StorageManager = require("./storage-manager.js");
 
 // Keep a global reference of the window object
 let mainWindow;
+let diagramDetachWindow = null;
 let pluginManager;
 let storageManager;
 
@@ -129,13 +130,12 @@ ipcMain.handle("get-theme", async () => {
 
 ipcMain.handle("set-theme", async (event, theme) => {
   storageManager.updateSettings({ theme });
-  
-  if (theme === "system") {
-    nativeTheme.themeSource = "system";
-  } else {
+
+  // nativeTheme.themeSource only accepts 'system', 'light', or 'dark'
+  if (theme === "system" || theme === "light" || theme === "dark") {
     nativeTheme.themeSource = theme;
   }
-  
+
   return theme;
 });
 
@@ -185,6 +185,42 @@ ipcMain.handle("get-editor-state", async () => {
 // Clear store
 ipcMain.handle("clear-store", async (event, storeName) => {
   return storageManager.clearStore(storeName);
+});
+
+// Open detached diagram window
+ipcMain.handle('open-diagram-window', async () => {
+  if (diagramDetachWindow && !diagramDetachWindow.isDestroyed()) {
+    diagramDetachWindow.focus();
+    return;
+  }
+
+  diagramDetachWindow = new BrowserWindow({
+    width: 900,
+    height: 700,
+    minWidth: 400,
+    minHeight: 300,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+    },
+    title: 'Mermaid Diagram',
+    titleBarStyle: 'hiddenInset',
+    show: false,
+  });
+
+  diagramDetachWindow.loadFile(path.join(__dirname, '../renderer/compiled/diagram-detach.html'));
+
+  diagramDetachWindow.once('ready-to-show', () => {
+    diagramDetachWindow.show();
+  });
+
+  diagramDetachWindow.on('closed', () => {
+    diagramDetachWindow = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('diagram-window-closed');
+    }
+  });
 });
 
 // App lifecycle

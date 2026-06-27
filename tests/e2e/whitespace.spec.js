@@ -50,12 +50,12 @@ test.describe('Whitespace Tools E2E', () => {
   });
 
   test('Tabs → spaces converts tabs', async ({ runTool }) => {
-    const result = await runTool('Tabs → spaces', 'Hello  World Test');
-    expect(result).toBe('Hello    World    Test');
+    const result = await runTool('Tabs → spaces', 'Hello\tWorld\tTest', { tabWidth: 2 });
+    expect(result).toBe('Hello World Test');
   });
 
   test('Spaces → tabs converts spaces', async ({ runTool }) => {
-    const result = await runTool('Spaces → tabs', 'Hello    World    Test');
+    const result = await runTool('Spaces → tabs', 'Hello  World  Test');
     expect(result).toBe('Hello\tWorld\tTest');
   });
 

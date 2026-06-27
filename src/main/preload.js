@@ -42,4 +42,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   onUpdateDownloaded: (callback) => {
     ipcRenderer.on("update-downloaded", (event, info) => callback(info));
   },
+
+  // Diagram detach API
+  openDiagramWindow: () => ipcRenderer.invoke('open-diagram-window'),
+  onDiagramWindowClosed: (callback) => {
+    ipcRenderer.on('diagram-window-closed', () => callback());
+  },
 });

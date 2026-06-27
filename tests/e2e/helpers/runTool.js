@@ -142,7 +142,7 @@ async function runTool(page, toolName, inputText = '') {
       'whitespace',
       'formatters',
       'encoding_and_decoding',
-      'structure_conversion',
+      'file_conversion',
       'character_transformations',
       'cleanup_and_sanitization',
       'search_and_replace',

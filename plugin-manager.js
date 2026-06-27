@@ -3,6 +3,7 @@ const converters = require("./plugins/converters.js");
 const formatters = require("./plugins/formatters.js");
 const generators = require("./plugins/generators.js");
 const stringTools = require("./plugins/string-tools.js");
+const diagrams = require("./plugins/diagrams.js");
 const pluginsMetadata = require("./plugins/plugins-metadata.json");
 
 // Export canonical category IDs based on metadata keys
@@ -38,6 +39,11 @@ class PluginManager {
 
     // Register string tools
     Object.values(stringTools).forEach((tool) => {
+      this.registerTool(tool);
+    });
+
+    // Register diagrams
+    Object.values(diagrams).forEach((tool) => {
       this.registerTool(tool);
     });
   }
@@ -87,6 +93,7 @@ class PluginManager {
         description: metadata?.description || tool.description,
         inputs: tool.inputs,
         outputs: tool.outputs,
+        mode: tool.mode,
         enabled: categoryEnabled && (metadata ? metadata.enabled !== false : true)
       };
     });

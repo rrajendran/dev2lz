@@ -34,6 +34,42 @@ describe('Formatter Tools', () => {
     });
   });
 
+  describeIfEnabled('yaml-formatter', 'YAML Formatter', () => {
+    testIfEnabled('yaml-formatter', 'should format valid YAML', async () => {
+      const yaml = 'name: test\nvalue: 123\n';
+      const result = await formatters.yamlFormatter.run({ yaml });
+      expect(result.valid).toBe(true);
+      expect(result.formatted).toContain('name:');
+      expect(result.formatted).toContain('test');
+      expect(result.formatted).toContain('value:');
+      expect(result.formatted).toContain('123');
+    });
+
+    testIfEnabled('yaml-formatter', 'should handle invalid YAML', async () => {
+      const yaml = 'name: test\n  invalid: [unclosed';
+      const result = await formatters.yamlFormatter.run({ yaml });
+      expect(result.valid).toBe(false);
+      expect(result.error).toBeDefined();
+    });
+
+    testIfEnabled('yaml-formatter', 'should format nested YAML', async () => {
+      const yaml = 'user:\n  name: John\n  age: 30\nactive: true\n';
+      const result = await formatters.yamlFormatter.run({ yaml });
+      expect(result.valid).toBe(true);
+      expect(result.formatted).toContain('user:');
+      expect(result.formatted).toContain('  name:');
+      expect(result.formatted).toContain('  age:');
+    });
+
+    testIfEnabled('yaml-formatter', 'should handle arrays', async () => {
+      const yaml = 'items:\n  - 1\n  - 2\n  - 3\n';
+      const result = await formatters.yamlFormatter.run({ yaml });
+      expect(result.valid).toBe(true);
+      expect(result.formatted).toContain('items:');
+      expect(result.formatted).toContain('- 1');
+    });
+  });
+
   describeIfEnabled('xml-formatter', 'XML Formatter', () => {
     testIfEnabled('xml-formatter', 'should format XML', async () => {
       const xml = '<root><item>test</item></root>';

@@ -1,7 +1,7 @@
 const { test } = require('./fixtures');
 const { expect } = require('@playwright/test');
 
-test.describe('Structure Conversion Tools E2E', () => {
+test.describe('File Conversion Tools E2E', () => {
 
   test('JSON to YAML basic object', async ({ runTool }) => {
     const result = await runTool('JSON to YAML', '{"name":"John","age":30}');

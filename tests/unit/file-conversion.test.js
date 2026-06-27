@@ -1,6 +1,6 @@
 const converters = require('../../plugins/converters');
 
-describe('Structure Conversion Tools', () => {
+describe('File Conversion Tools', () => {
   describe('JSON to YAML', () => {
     test('should convert JSON to YAML', async () => {
       const result = await converters.jsonToYaml.run({

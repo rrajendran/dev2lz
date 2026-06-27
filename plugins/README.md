@@ -25,7 +25,7 @@ Each tool has the following metadata structure:
 ## Categories
 
 - **formatters**: JSON, XML, SQL, HTML, Markdown formatters
-- **structure_conversion**: JSON ↔ YAML, JSON ↔ XML converters
+- **file_conversion**: JSON ↔ YAML, JSON ↔ XML converters
 - **generators**: UUID, NanoID, JWT, Password, Lorem Ipsum generators
 - **case_conversion**: Lowercase, Uppercase, CamelCase, SnakeCase, KebabCase, etc.
 - **whitespace**: Trim, normalize spaces, tabs/spaces conversion

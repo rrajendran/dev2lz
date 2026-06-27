@@ -3,7 +3,10 @@
   "version": "0.1.1",
   "description": "A cross-platform desktop app for developer utilities (converters, formatters, generators)",
   "main": "src/main/main.js",
-  "author": "Dev2lz Team",
+  "author": {
+    "name": "Ramesh Rajendran",
+    "email": "rameshchinnu61@gmail.com"
+  },
   "license": "MIT",
   "homepage": "https://github.com/dev2lz/dev2lz",
   "repository": {
@@ -18,11 +21,11 @@
     "build:html": "cp src/renderer/views/*.html src/renderer/compiled/",
     "build:dev": "npm run build:html && electron-builder --dir",
     "build": "npm run build:html && electron-builder",
-    "build:mac": "npm run build:html && electron-builder --mac",
-    "build:win": "npm run build:html && electron-builder --win",
-    "build:linux": "npm run build:html && electron-builder --linux",
-    "build:release": "npm run build:html && electron-builder --publish always",
-    "build:all": "npm run build:html && electron-builder --mac --win --linux",
+    "build:mac": "npm run build:html && electron-builder --mac --publish never",
+    "build:win": "npm run build:html && electron-builder --win --publish never",
+    "build:linux": "npm run build:html && electron-builder --linux --publish never",
+    "publish:all": "npm run build:html && electron-builder --mac --win --linux --publish always",
+    "build:all": "npm run build:html && electron-builder --mac --win --linux --publish never",
     "release": "bash release.sh",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -35,22 +38,23 @@
   "dependencies": {
     "diacritics": "^1.3.0",
     "electron-updater": "^6.1.7",
+    "escape-string-regexp": "4.0.0",
     "he": "^1.2.0",
     "js-yaml": "^4.1.0",
     "lodash": "^4.17.21",
+    "lorem-ipsum": "^2.0.8",
     "lowdb": "^7.0.1",
+    "mermaid": "^11.16.0",
     "monaco-editor": "^0.55.1",
     "nanoid": "^5.0.4",
+    "shell-quote": "1.8.3",
+    "slugify": "^1.6.6",
+    "sql-formatter": "^15.7.0",
     "sqlstring": "^2.3.3",
+    "stringcase": "^4.3.1",
     "uuid": "^9.0.1",
     "xml-formatter": "^3.6.2",
-    "xml-js": "^1.6.11",
-    "sql-formatter": "^15.7.0",
-    "stringcase": "^4.3.1",
-    "slugify": "^1.6.6",
-    "lorem-ipsum": "^2.0.8",
-    "shell-quote": "1.8.3",
-    "escape-string-regexp": "4.0.0"
+    "xml-js": "^1.6.11"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.1",
@@ -60,7 +64,8 @@
     "electron-builder": "^24.9.1",
     "eslint": "^8.56.0",
     "jest": "^29.7.0",
-    "nodemon": "^3.0.0"
+    "nodemon": "^3.0.0",
+    "resolve.exports": "^2.0.3"
   },
   "build": {
     "appId": "com.dev2lz.app",
@@ -132,24 +137,25 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "rpm",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "category": "Development",
-      "icon": "assets/icons/png"
+      "icon": "assets/icons/png",
+      "maintainer": "Ramesh Rajendran <rameshchinnu61@gmail.com>",
+      "desktop": {
+        "Name": "Dev2lz",
+        "Comment": "Developer Utilities",
+        "Categories": "Development;Utility;"
+      }
     },
     "publish": [
       {
         "provider": "github",
-        "owner": "dev2lz",
+        "owner": "rrajendran",
         "repo": "dev2lz",
         "releaseType": "release",
-        "publishAutoUpdate": true
+        "publishAutoUpdate": true,
+        "channel": "latest"
       }
     ]
   }

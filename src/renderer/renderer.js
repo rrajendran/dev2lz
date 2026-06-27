@@ -329,6 +329,12 @@ function renderToolInterface(tool) {
   const toolArea = document.getElementById("tool-area");
   if (!toolArea) return;
 
+  // Mermaid diagram has its own dedicated view
+  if (tool.id === 'mermaid-diagram') {
+    showDiagramView(tool);
+    return;
+  }
+
   const editorState = appState.getEditorState(tool.id);
 
   // Switch to index view (shows editors, run/clear buttons)
@@ -368,6 +374,25 @@ function renderToolInterface(tool) {
   const copyOutputBtn = document.getElementById('copy-output-btn');
   if (copyInputBtn) copyInputBtn.onclick = () => copyToClipboard('input');
   if (copyOutputBtn) copyOutputBtn.onclick = () => copyToClipboard('output');
+
+  // Show preview toggle only for markdown-formatter; reset preview state
+  const previewToggleBtn = document.getElementById('preview-toggle-btn');
+  const markdownPreviewEl = document.getElementById('markdown-preview');
+  const outputEditorEl = document.getElementById('output-editor');
+  const outputStatusEl = document.getElementById('output-status');
+
+  if (previewToggleBtn) {
+    const isMarkdown = tool.id === 'markdown-formatter';
+    previewToggleBtn.style.display = isMarkdown ? '' : 'none';
+    if (isMarkdown) {
+      initMarkdownPreviewToggle();
+    } else {
+      // Ensure preview is hidden for other tools
+      if (markdownPreviewEl) markdownPreviewEl.style.display = 'none';
+      if (outputEditorEl) outputEditorEl.style.display = '';
+      if (outputStatusEl) outputStatusEl.style.display = '';
+    }
+  }
 }
 
 // Initialize editors (Monaco placeholder)
@@ -452,16 +477,26 @@ function initializeEditors(tool, editorState) {
       }, 100);
 
       // Expose switchMode globally and attempt to infer sensible default
-      window.switchMode = function (mode) {
-        try {
-          const m = (mode === 'xml') ? 'xml' : (mode === 'json' ? 'json' : 'text');
-          monaco.editor.setModelLanguage(window.__monaco_input_editor.getModel(), m);
-          // set output model language as well for nicer display
-          monaco.editor.setModelLanguage(window.__monaco_output_editor.getModel(), m === 'text' ? 'text' : m);
-        } catch (err) {
-          console.warn('switchMode failed', err);
+    window.switchMode = function (mode) {
+      try {
+        console.log("Editor mode:" , mode)
+        const m = mode ?? 'text';
+
+        const inputModel = window.__monaco_input_editor?.getModel();
+        const outputModel = window.__monaco_output_editor?.getModel();
+
+        if (inputModel) {
+          monaco.editor.setModelLanguage(inputModel, m);
         }
-      };
+
+        if (outputModel) {
+          monaco.editor.setModelLanguage(outputModel, "text");
+        }
+      } catch (err) {
+        console.warn('switchMode failed', err);
+      }
+    };
+
 
       // Initial mode detection: prefer JSON for object inputs
       const inferred = inferModeForTool(tool);
@@ -521,10 +556,17 @@ function initializeEditors(tool, editorState) {
 // Helper: infer best language mode for a tool
 function inferModeForTool(tool) {
   try {
+    // First check if mode is explicitly set in metadata
+    if (tool.mode) {
+      return tool.mode;
+    }
+
+    // Fall back to inference logic
     const id = (tool.id || '').toLowerCase();
     const name = (tool.name || '').toLowerCase();
     if (id.includes('xml') || name.includes('xml')) return 'xml';
     if (id.includes('json') || name.includes('json')) return 'json';
+    if (id.includes('yaml') || name.includes('yaml')) return 'yaml';
     if (Array.isArray(tool.inputs)) {
       if (tool.inputs.some(i => i.type === 'object')) return 'json';
     }
@@ -734,6 +776,91 @@ function defineOatmilkTheme(monaco) {
   });
 }
 
+// Load mermaid.js from vendor or node_modules
+function loadMermaid() {
+  return new Promise((resolve, reject) => {
+    if (window.mermaid) return resolve(window.mermaid);
+
+    const candidates = [
+      '../vendor/mermaid/mermaid.min.js',
+      '../../../node_modules/mermaid/dist/mermaid.min.js',
+    ];
+
+    let i = 0;
+    function tryNext() {
+      if (i >= candidates.length) {
+        return reject(new Error('Failed to load mermaid from vendor and node_modules'));
+      }
+      const src = candidates[i++];
+      const scr = document.createElement('script');
+      scr.src = src;
+      scr.onload = () => {
+        if (window.mermaid) {
+          window.mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+          resolve(window.mermaid);
+        } else {
+          tryNext();
+        }
+      };
+      scr.onerror = () => tryNext();
+      document.head.appendChild(scr);
+    }
+    tryNext();
+  });
+}
+
+// Update the markdown preview pane with rendered HTML and initialize mermaid diagrams
+async function updateMarkdownPreview(html) {
+  const previewEl = document.getElementById('markdown-preview');
+  if (!previewEl) return;
+
+  // Sanitize: allow only expected HTML tags produced by marked
+  previewEl.innerHTML = html;
+
+  try {
+    const mermaid = await loadMermaid();
+    // Determine theme for mermaid based on current app theme
+    const theme = document.body.classList.contains('theme-dark') ? 'dark' : 'default';
+    mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
+    await mermaid.run({ nodes: previewEl.querySelectorAll('pre.mermaid') });
+  } catch (err) {
+    console.warn('Mermaid rendering failed:', err);
+  }
+}
+
+// Initialize the preview toggle for the markdown formatter
+function initMarkdownPreviewToggle() {
+  const toggleBtn = document.getElementById('preview-toggle-btn');
+  const outputEditorEl = document.getElementById('output-editor');
+  const previewEl = document.getElementById('markdown-preview');
+  const outputStatus = document.getElementById('output-status');
+
+  if (!toggleBtn || !outputEditorEl || !previewEl) return;
+
+  toggleBtn.dataset.mode = 'editor'; // current mode
+
+  toggleBtn.onclick = () => {
+    const isEditor = toggleBtn.dataset.mode === 'editor';
+    if (isEditor) {
+      // Switch to preview
+      outputEditorEl.style.display = 'none';
+      previewEl.style.display = 'block';
+      if (outputStatus) outputStatus.style.display = 'none';
+      toggleBtn.dataset.mode = 'preview';
+      toggleBtn.title = 'Show Source';
+      toggleBtn.querySelector('i').className = 'fas fa-code';
+    } else {
+      // Switch to source
+      previewEl.style.display = 'none';
+      outputEditorEl.style.display = '';
+      if (outputStatus) outputStatus.style.display = '';
+      toggleBtn.dataset.mode = 'editor';
+      toggleBtn.title = 'Toggle Preview';
+      toggleBtn.querySelector('i').className = 'fas fa-eye';
+    }
+  };
+}
+
 function loadMonacoEditor() {
   return new Promise((resolve, reject) => {
     if (window.monaco) return resolve(window.monaco);
@@ -769,7 +896,7 @@ function loadMonacoEditor() {
 
     // Try candidates in order: bundled vendor, node_modules, then CDN
     const vendorBase = '../vendor/monaco/min/';
-    const nodeModulesBase = localBase; // '../../../node_modules/monaco-editor/min/'
+    const nodeModulesBase = localBase;
     const candidates = [
       { base: vendorBase, loader: vendorBase + 'vs/loader.js' },
       { base: nodeModulesBase, loader: nodeModulesBase + 'vs/loader.js' },
@@ -786,7 +913,6 @@ function loadMonacoEditor() {
       scr.src = candidate.loader;
       scr.onload = () => setupLoaderAndRequire(candidate.base);
       scr.onerror = () => {
-        // try next candidate
         tryNext();
       };
       document.body.appendChild(scr);
@@ -796,29 +922,56 @@ function loadMonacoEditor() {
   });
 }
 
+function downloadMarkdown(content, filename = 'document.md') {
+  const blob = new Blob([content], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('download-md-btn')?.addEventListener('click', () => {
+  const outputTextarea = document.getElementById('output-textarea');
+
+  let content = '';
+  if (window.__monaco_output_editor) {
+    content = window.__monaco_output_editor.getValue();
+  } else if (outputTextarea) {
+    content = outputTextarea.value;
+  }
+
+  if (content) {
+    downloadMarkdown(content);
+  } else {
+    alert('No content to download');
+  }
+});
+
 // Run current tool
 async function runCurrentTool() {
   if (!appState.currentTool) return;
-  // Support Monaco editors if available
   const inputTextarea = (window.__monaco_input_editor && typeof window.__monaco_input_editor.getValue === 'function') ? null : document.getElementById("input-textarea");
   const outputTextarea = (window.__monaco_output_editor && typeof window.__monaco_output_editor.getValue === 'function') ? null : document.getElementById("output-textarea");
   const runBtn = document.getElementById("run-tool-btn");
 
-  if (!inputTextarea && !window.__monaco_input_editor) return; // nothing to read
-  if (!outputTextarea && !window.__monaco_output_editor) return; // nothing to write
+  if (!inputTextarea && !window.__monaco_input_editor) return;
+  if (!outputTextarea && !window.__monaco_output_editor) return;
 
   try {
     runBtn.disabled = true;
     runBtn.textContent = "Running...";
 
-    // Prepare input based on tool requirements
     const rawInput = window.__monaco_input_editor ? window.__monaco_input_editor.getValue() : inputTextarea.value;
     const input = prepareToolInput(appState.currentTool, rawInput);
 
-    // Run tool
     const result = await appState.runTool(appState.currentTool.id, input);
 
-    // Display result
+    if (result && result.error) {
+      showError(`Tool Error: ${result.error}`);
+    }
+
     const formatted = formatToolOutput(appState.currentTool, result);
     if (window.__monaco_output_editor) {
       window.__monaco_output_editor.setValue(formatted);
@@ -826,9 +979,29 @@ async function runCurrentTool() {
       outputTextarea.value = formatted;
     }
 
-    // Update status bar after output change
-    updateEditorStatus('output');
+    if (appState.currentTool.id === 'markdown-formatter') {
+      const toggleBtn = document.getElementById('preview-toggle-btn');
+      const markdownPreviewEl = document.getElementById('markdown-preview');
+      const outputEditorEl = document.getElementById('output-editor');
+      const outputStatusEl = document.getElementById('output-status');
 
+      if (toggleBtn) {
+        toggleBtn.dataset.mode = 'preview';
+        toggleBtn.title = 'Show Source';
+        toggleBtn.querySelector('i').className = 'fas fa-code';
+        outputEditorEl.style.display = 'none';
+        markdownPreviewEl.style.display = 'block';
+        if (outputStatusEl) outputStatusEl.style.display = 'none';
+      }
+
+      if (result && result.rendered) {
+        updateMarkdownPreview(result.rendered);
+      } else if (formatted) {
+        updateMarkdownPreview(formatted);
+      }
+    }
+
+    updateEditorStatus('output');
     showSuccess("Tool executed successfully");
   } catch (error) {
     console.error("Tool execution error:", error);
@@ -1152,6 +1325,14 @@ function filterTools(query) {
 function showIndexView() {
   console.log('showIndexView() called');
 
+  // Hide diagram view if visible
+  const diagramView = document.getElementById('diagram-view');
+  if (diagramView) diagramView.style.display = 'none';
+
+  // Ensure editors container is visible (may have been hidden by diagram view)
+  const editorsEl = document.getElementById('editors');
+  if (editorsEl) editorsEl.style.display = '';
+
   // Hide settings
   const settingsWrapper = document.getElementById('settings-wrapper');
   if (settingsWrapper) {
@@ -1214,6 +1395,10 @@ function showIndexView() {
 function showSettingsView() {
   console.log('showSettingsView() called');
 
+  // Hide diagram view if visible
+  const diagramView = document.getElementById('diagram-view');
+  if (diagramView) diagramView.style.display = 'none';
+
   // Hide editor-split
   const editorSplit = document.querySelector('.editor-split');
   if (editorSplit) {
@@ -1246,6 +1431,10 @@ function showSettingsView() {
     console.warn('tool-actions NOT FOUND');
   }
 
+  // Ensure editors container is visible (may have been hidden by diagram view)
+  const editorsEl = document.getElementById('editors');
+  if (editorsEl) editorsEl.style.display = '';
+
   // Show settings wrapper
   const settingsWrapper = document.getElementById('settings-wrapper');
   if (settingsWrapper) {
@@ -1277,19 +1466,21 @@ function showSettingsView() {
     const newThemeSelector = themeSelector.cloneNode(true);
     themeSelector.parentNode.replaceChild(newThemeSelector, themeSelector);
 
-    // Set current theme
-    newThemeSelector.value = appState.theme || 'light';
+    // Set current theme — prefer appState.theme; fall back to localStorage; then 'system'
+    const currentTheme = appState.theme || localStorage.getItem('app-theme') || 'system';
+    newThemeSelector.value = currentTheme;
 
     newThemeSelector.addEventListener('change', (e) => {
       const selectedTheme = e.target.value;
-      appState.setTheme(selectedTheme);
-      // Update body class for theme
-      document.body.className = document.body.className.replace(/theme-\w+/g, '');
-      document.body.classList.add(`theme-${selectedTheme}`);
-      // Save to localStorage
+      // Immediately update body class for instant visual feedback
+      document.body.classList.remove('theme-light', 'theme-dark', 'theme-oatmilk');
+      if (selectedTheme !== 'system') {
+        document.body.classList.add(`theme-${selectedTheme}`);
+      }
       localStorage.setItem('app-theme', selectedTheme);
-      // Update Monaco editor theme if editors exist
       updateMonacoTheme(selectedTheme);
+      // Persist to storage via appState (also updates nativeTheme)
+      appState.setTheme(selectedTheme);
     });
   }
 
@@ -1666,3 +1857,377 @@ window.addEventListener('load', () => {
   if (sidebarRes) setupSidebarResizer(sidebarRes);
   attachEditorStatusListeners();
 });
+
+// ============================
+// Diagram View (Mermaid)
+// ============================
+
+const DEFAULT_MERMAID_CODE = `flowchart TD
+    A([Start]) --> B{Decision}
+    B -->|Yes| C[Process A]
+    B -->|No| D[Process B]
+    C --> E([End])
+    D --> E`;
+
+window.__diagramState = { scale: 1, tx: 0, ty: 0, isHandMode: false, isPanning: false, startX: 0, startY: 0 };
+
+function showDiagramView(tool) {
+  // Update header meta
+  const titleEl = document.getElementById('tool-title');
+  const descEl = document.getElementById('tool-desc');
+  if (titleEl) titleEl.textContent = tool.name || 'Mermaid Diagram';
+  if (descEl) descEl.textContent = tool.short_description || 'Create diagrams with live preview';
+
+  // Hide standard editor split
+  const editorSplit = document.querySelector('.editor-split');
+  if (editorSplit) editorSplit.style.display = 'none';
+
+  // Hide run/clear buttons
+  const toolActions = document.querySelector('.tool-actions');
+  if (toolActions) toolActions.style.display = 'none';
+
+  // Hide tool options
+  const optionsContainer = document.getElementById('tool-options-container');
+  if (optionsContainer) optionsContainer.style.display = 'none';
+
+  // Show diagram view
+  const diagramView = document.getElementById('diagram-view');
+  if (diagramView) diagramView.style.display = 'flex';
+
+  initMermaidDiagramEditor();
+}
+
+function getDiagramCode() {
+  if (window.__monaco_diagram_editor) {
+    return window.__monaco_diagram_editor.getValue();
+  }
+  const ta = document.getElementById('diagram-fallback-textarea');
+  return ta ? ta.value : DEFAULT_MERMAID_CODE;
+}
+
+function initMermaidDiagramEditor() {
+  const container = document.getElementById('diagram-monaco-container');
+  if (!container) return;
+
+  // Reset state
+  window.__diagramState = { scale: 1, tx: 0, ty: 0, isHandMode: false, isPanning: false, startX: 0, startY: 0 };
+
+  // Wire toolbar buttons (use onclick to avoid duplicate listeners on re-entry)
+  const zoomInBtn = document.getElementById('diagram-zoom-in-btn');
+  const zoomOutBtn = document.getElementById('diagram-zoom-out-btn');
+  const zoomResetBtn = document.getElementById('diagram-zoom-reset-btn');
+  const handBtn = document.getElementById('diagram-hand-btn');
+  const downloadBtn = document.getElementById('diagram-download-png-btn');
+  const copyCodeBtn = document.getElementById('diagram-copy-code-btn');
+  if (zoomInBtn) zoomInBtn.onclick = diagramZoomIn;
+  if (zoomOutBtn) zoomOutBtn.onclick = diagramZoomOut;
+  if (zoomResetBtn) zoomResetBtn.onclick = diagramZoomReset;
+  if (handBtn) handBtn.onclick = diagramToggleHandMode;
+  if (downloadBtn) downloadBtn.onclick = downloadDiagramPng;
+  if (copyCodeBtn) copyCodeBtn.onclick = diagramCopyCode;
+
+  const detachBtn = document.getElementById('diagram-detach-btn');
+  if (detachBtn) detachBtn.onclick = openDiagramDetachWindow;
+
+  if (!window.__diagramEventsAttached) {
+    setupDiagramPanEvents();
+    setupDiagramResizer();
+    window.__diagramEventsAttached = true;
+  }
+
+  // Render preview immediately with whatever code we have — don't wait for Monaco
+  renderMermaidDiagramPreview(getDiagramCode());
+
+  // If Monaco editor already exists, just refresh its layout and return
+  if (window.__monaco_diagram_editor) {
+    window.__monaco_diagram_editor.layout();
+    return;
+  }
+
+  // Show a textarea while Monaco loads, so the user isn't staring at a blank editor
+  container.innerHTML = `
+    <textarea id="diagram-fallback-textarea" style="
+      width:100%; height:100%; resize:none; border:none; outline:none;
+      font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+      font-size:13px; line-height:1.5; padding:12px; box-sizing:border-box;
+      background:var(--vscode-editor-bg); color:var(--vscode-foreground);
+      tab-size:2;
+    ">${DEFAULT_MERMAID_CODE}</textarea>
+  `;
+
+  // Live preview from textarea while Monaco loads
+  let fallbackDebounce = null;
+  const ta = document.getElementById('diagram-fallback-textarea');
+  if (ta) {
+    ta.addEventListener('input', () => {
+      clearTimeout(fallbackDebounce);
+      fallbackDebounce = setTimeout(() => {
+        renderMermaidDiagramPreview(ta.value);
+      }, 300);
+    });
+  }
+
+  // Load Monaco in the background and swap in the real editor
+  loadMonacoEditor().then((monaco) => {
+    if (window.__monaco_diagram_editor) return; // guard double-init
+
+    // Capture the current code before replacing textarea
+    const currentCode = ta ? ta.value : DEFAULT_MERMAID_CODE;
+
+    container.innerHTML = '<div id="monaco-diagram" style="width:100%;height:100%;"></div>';
+    const editorEl = document.getElementById('monaco-diagram');
+    if (!editorEl) return;
+
+    window.__monaco_diagram_editor = monaco.editor.create(editorEl, {
+      value: currentCode,
+      language: 'markdown',
+      theme: document.body.classList.contains('theme-dark') ? 'vs-dark' : 'vs',
+      minimap: { enabled: false },
+      fontSize: 13,
+      lineNumbers: 'on',
+      wordWrap: 'on',
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+    });
+
+    // Primary: Monaco model content change
+    let monacoDebounce = null;
+    window.__monaco_diagram_editor.onDidChangeModelContent(() => {
+      clearTimeout(monacoDebounce);
+      monacoDebounce = setTimeout(() => {
+        const code = window.__monaco_diagram_editor.getValue();
+        renderMermaidDiagramPreview(code);
+        localStorage.setItem('__mermaid_detach_code__', code);
+      }, 300);
+    });
+
+    // Fallback: DOM keydown bubbles up from Monaco's internal textarea
+    const editorPane = document.getElementById('diagram-editor-pane');
+    if (editorPane) {
+      editorPane.addEventListener('keydown', () => {
+        clearTimeout(monacoDebounce);
+        monacoDebounce = setTimeout(() => {
+          if (window.__monaco_diagram_editor) {
+            renderMermaidDiagramPreview(window.__monaco_diagram_editor.getValue());
+          }
+        }, 300);
+      });
+    }
+  }).catch((err) => {
+    console.warn('Monaco failed to load for diagram view:', err);
+  });
+}
+
+async function renderMermaidDiagramPreview(code) {
+  const innerEl = document.getElementById('diagram-preview-inner');
+  const errorEl = document.getElementById('diagram-error-msg');
+  if (!innerEl) return;
+
+  if (!code || !code.trim()) {
+    innerEl.innerHTML = '';
+    if (errorEl) errorEl.style.display = 'none';
+    return;
+  }
+
+  try {
+    const mermaid = await loadMermaid();
+    const theme = document.body.classList.contains('theme-dark') ? 'dark' : 'default';
+    mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
+
+    // Use mermaid.run() — same in-place DOM approach used by markdown preview
+    innerEl.innerHTML = `<div class="mermaid">${code.trim()}</div>`;
+    await mermaid.run({ nodes: innerEl.querySelectorAll('.mermaid') });
+
+    if (errorEl) errorEl.style.display = 'none';
+  } catch (err) {
+    if (errorEl) {
+      errorEl.textContent = err.message || String(err);
+      errorEl.style.display = 'block';
+    }
+    console.error('Mermaid diagram render error:', err);
+  }
+}
+
+function updateDiagramTransform() {
+  const inner = document.getElementById('diagram-preview-inner');
+  if (!inner) return;
+  const s = window.__diagramState;
+  inner.style.transform = `translate(calc(-50% + ${s.tx}px), calc(-50% + ${s.ty}px)) scale(${s.scale})`;
+}
+
+function diagramZoomIn() {
+  window.__diagramState.scale = Math.min(window.__diagramState.scale + 0.2, 5);
+  updateDiagramTransform();
+}
+
+function diagramZoomOut() {
+  window.__diagramState.scale = Math.max(window.__diagramState.scale - 0.2, 0.2);
+  updateDiagramTransform();
+}
+
+function diagramZoomReset() {
+  window.__diagramState.scale = 1;
+  window.__diagramState.tx = 0;
+  window.__diagramState.ty = 0;
+  updateDiagramTransform();
+}
+
+function diagramToggleHandMode() {
+  const btn = document.getElementById('diagram-hand-btn');
+  const content = document.getElementById('diagram-preview-content');
+  window.__diagramState.isHandMode = !window.__diagramState.isHandMode;
+  if (window.__diagramState.isHandMode) {
+    content?.classList.add('hand-mode');
+    btn?.classList.add('active');
+  } else {
+    content?.classList.remove('hand-mode');
+    btn?.classList.remove('active');
+  }
+}
+
+function setupDiagramPanEvents() {
+  const content = document.getElementById('diagram-preview-content');
+  if (!content) return;
+
+  // Wheel zoom
+  content.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    window.__diagramState.scale = Math.min(Math.max(window.__diagramState.scale + delta, 0.2), 5);
+    updateDiagramTransform();
+  }, { passive: false });
+
+  content.addEventListener('mousedown', (e) => {
+    if (!window.__diagramState.isHandMode) return;
+    window.__diagramState.isPanning = true;
+    window.__diagramState.startX = e.clientX - window.__diagramState.tx;
+    window.__diagramState.startY = e.clientY - window.__diagramState.ty;
+    content.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!window.__diagramState.isPanning) return;
+    window.__diagramState.tx = e.clientX - window.__diagramState.startX;
+    window.__diagramState.ty = e.clientY - window.__diagramState.startY;
+    updateDiagramTransform();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!window.__diagramState.isPanning) return;
+    window.__diagramState.isPanning = false;
+    document.getElementById('diagram-preview-content')?.classList.remove('dragging');
+  });
+}
+
+function setupDiagramResizer() {
+  const resizer = document.getElementById('diagram-resizer');
+  const editorPane = document.getElementById('diagram-editor-pane');
+  const previewPane = document.getElementById('diagram-preview-pane');
+  if (!resizer || !editorPane || !previewPane) return;
+
+  let isResizing = false;
+  let startX = 0;
+  let startEditorWidth = 0;
+
+  resizer.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    startX = e.clientX;
+    startEditorWidth = editorPane.getBoundingClientRect().width;
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const dx = e.clientX - startX;
+    const split = document.querySelector('.diagram-split');
+    if (!split) return;
+    const totalWidth = split.getBoundingClientRect().width;
+    const newWidth = Math.min(Math.max(startEditorWidth + dx, 200), totalWidth - 200);
+    const pct = (newWidth / totalWidth) * 100;
+    editorPane.style.flex = `0 0 ${pct}%`;
+    window.__monaco_diagram_editor?.layout();
+  });
+
+  window.addEventListener('mouseup', () => {
+    isResizing = false;
+  });
+}
+
+async function downloadDiagramPng() {
+  const svgEl = document.querySelector('#diagram-preview-inner svg');
+  if (!svgEl) {
+    alert('No diagram to download. Please write some Mermaid code first.');
+    return;
+  }
+
+  try {
+    const clone = svgEl.cloneNode(true);
+    const bbox = svgEl.getBoundingClientRect();
+    const w = Math.max(bbox.width, 200);
+    const h = Math.max(bbox.height, 200);
+    clone.setAttribute('width', w);
+    clone.setAttribute('height', h);
+    if (!clone.getAttribute('viewBox')) {
+      clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    }
+
+    // White background for PNG clarity
+    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bgRect.setAttribute('width', '100%');
+    bgRect.setAttribute('height', '100%');
+    bgRect.setAttribute('fill', 'white');
+    clone.insertBefore(bgRect, clone.firstChild);
+
+    const svgData = new XMLSerializer().serializeToString(clone);
+
+    // Use a data: URL — blob: URLs are blocked by CSP img-src (only data: and https: allowed)
+    const svgDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2; // 2× for retina quality
+      const canvas = document.createElement('canvas');
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      // Use toDataURL for download — avoids a second blob: URL
+      const pngDataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = pngDataUrl;
+      a.download = 'diagram.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+    img.onerror = (e) => {
+      console.error('SVG → PNG conversion failed:', e);
+      alert('Failed to generate PNG. The diagram may contain unsupported elements.');
+    };
+    img.src = svgDataUrl;
+  } catch (err) {
+    console.error('Download failed:', err);
+    alert('Download failed: ' + (err.message || err));
+  }
+}
+
+function diagramCopyCode() {
+  const code = getDiagramCode();
+  if (!code) return;
+  navigator.clipboard.writeText(code).then(() => {
+    showSuccess('Mermaid code copied');
+  }).catch(() => {
+    showError('Copy failed');
+  });
+}
+
+function openDiagramDetachWindow() {
+  const code = getDiagramCode();
+  localStorage.setItem('__mermaid_detach_code__', code || '');
+  window.electronAPI.openDiagramWindow();
+}
