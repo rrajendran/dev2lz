@@ -1,7 +1,7 @@
 'use strict';
 const inv = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const $ = (id) => document.getElementById(id);
-const S = { tools: [], cats: [], themes: [], problems: [], favorites: [], recents: [], theme: 'system', tool: null, cat: null, saveTimer: null, lastRender: null };
+const S = { tools: [], cats: [], themes: [], problems: [], favorites: [], recents: [], theme: 'system', tool: null, cat: null, view: 'tool', collapsed: new Set(), saveTimer: null, lastRender: null };
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1600); }
@@ -39,20 +39,32 @@ function renderProblems() {
 async function reloadThemes() { const r = await inv('reload_themes'); S.themes = r.themes; S.problems = r.problems; applyTheme(); renderProblems(); }
 
 /* ---------- navigation ---------- */
-function renderCats() {
-  const nav = $('cats'); nav.innerHTML = '';
-  const add = (id, name) => { const b = document.createElement('button'); b.className = 'cat' + (S.cat === id ? ' on' : ''); b.textContent = name; b.onclick = () => { S.cat = id; renderCats(); renderChips(); }; nav.appendChild(b); };
-  if (S.favorites.length) add('__fav', '★ Favourites');
-  if (S.recents.length) add('__rec', 'Recent');
-  for (const c of S.cats) if (S.tools.some((t) => t.category === c.id)) add(c.id, c.name);
+function groups() {
+  const g = [];
+  if (S.favorites.length) g.push({ id: '__fav', name: '★ Favourites', tools: S.favorites.map(toolById).filter(Boolean) });
+  if (S.recents.length) g.push({ id: '__rec', name: 'Recent', tools: S.recents.map((r) => toolById(r.tool_id)).filter(Boolean).slice(0, 5) });
+  for (const c of S.cats) { const tools = S.tools.filter((t) => t.category === c.id); if (tools.length) g.push({ id: c.id, name: c.name, tools }); }
+  return g;
 }
-function renderChips() {
-  const box = $('chips'); box.innerHTML = '';
-  let list;
-  if (S.cat === '__fav') list = S.favorites.map(toolById).filter(Boolean);
-  else if (S.cat === '__rec') list = S.recents.map((r) => toolById(r.tool_id)).filter(Boolean);
-  else list = S.tools.filter((t) => t.category === S.cat);
-  for (const t of list) { const b = document.createElement('button'); b.className = 'chip' + (S.tool && S.tool.id === t.id ? ' on' : ''); b.textContent = t.name; b.title = t.description; b.onclick = () => selectTool(t.id); box.appendChild(b); }
+function renderMenu() {
+  const nav = $('menu'); const keep = nav.scrollTop; nav.innerHTML = '';
+  for (const g of groups()) {
+    const shut = S.collapsed.has(g.id);
+    const head = document.createElement('button'); head.className = 'menu-group' + (shut ? ' shut' : '');
+    head.innerHTML = `<span>${esc(g.name)}</span><i class="caret"></i>`;
+    head.onclick = () => { shut ? S.collapsed.delete(g.id) : S.collapsed.add(g.id); renderMenu(); };
+    nav.appendChild(head);
+    if (shut) continue;
+    for (const t of g.tools) {
+      const b = document.createElement('button'); b.className = 'menu-item' + (S.view === 'tool' && S.tool && S.tool.id === t.id ? ' on' : '');
+      b.textContent = t.name; b.title = t.description; b.onclick = () => selectTool(t.id); nav.appendChild(b);
+    }
+  }
+  nav.scrollTop = keep;
+  $('nav-settings').classList.toggle('on', S.view === 'settings');
+}
+function showView(v) {
+  S.view = v; $('page-tool').hidden = v !== 'tool'; $('page-settings').hidden = v !== 'settings'; renderMenu();
 }
 const toolById = (id) => S.tools.find((t) => t.id === id);
 
@@ -82,14 +94,14 @@ function renderOptions(saved) {
 async function selectTool(id, opts = {}) {
   await flushSave();
   const t = toolById(id); if (!t) return;
-  S.tool = t; if (!opts.keepCat) S.cat = t.category;
+  S.tool = t; S.cat = t.category;
   $('tool-name').textContent = t.name; $('tool-desc').textContent = t.description;
   $('fav-btn').textContent = S.favorites.includes(id) ? '★' : '☆';
   const ed = await inv('get_editor', { id });
   renderOptions(ed && ed.params);
   $('input').value = ed ? ed.input : ''; showResult(null);
-  renderCats(); renderChips();
-  inv('set_last_tool', { id }); S.recents = await inv('add_recent', { id }); renderCats();
+  showView('tool');
+  inv('set_last_tool', { id }); S.recents = await inv('add_recent', { id }); renderMenu();
   if ($('input').value) run(); $('input').focus();
 }
 function showResult(r, error) {
@@ -146,16 +158,16 @@ function bind() {
   $('clear-btn').onclick = () => { $('input').value = ''; showResult(null); schedSave(); };
   $('copy-btn').onclick = async () => { await navigator.clipboard.writeText($('output').value); toast('Copied'); };
   $('swap-btn').onclick = () => { $('input').value = $('output').value; run(); };
-  $('fav-btn').onclick = async () => { S.favorites = await inv('toggle_favorite', { id: S.tool.id }); $('fav-btn').textContent = S.favorites.includes(S.tool.id) ? '★' : '☆'; renderCats(); };
+  $('fav-btn').onclick = async () => { S.favorites = await inv('toggle_favorite', { id: S.tool.id }); $('fav-btn').textContent = S.favorites.includes(S.tool.id) ? '★' : '☆'; renderMenu(); };
   $('open-btn').onclick = async () => { try { const f = await inv('open_text_file'); if (f) { $('input').value = f.text; run(); toast('Opened ' + f.name); } } catch (e) { toast(String(e)); } };
   $('save-btn').onclick = async () => { try { const p = await inv('save_text_file', { suggested: S.tool.id + '.txt', text: $('output').value }); if (p) toast('Saved'); } catch (e) { toast(String(e)); } };
   $('expand-btn').onclick = () => { open('expand'); drawPreview($('expand-body'), S.lastRender); };
   $('expand-close').onclick = () => close('expand');
   $('palette-btn').onclick = openPalette;
-  $('settings-btn').onclick = () => open('settings'); $('settings-close').onclick = () => close('settings');
+  $('nav-settings').onclick = () => showView('settings');
   $('themes-open').onclick = () => inv('open_themes_dir').catch((e) => toast(String(e)));
   $('themes-reload').onclick = async () => { await reloadThemes(); toast('Themes reloaded'); };
-  document.querySelectorAll('[data-clear]').forEach((b) => (b.onclick = async () => { await inv('clear_store', { what: b.dataset.clear }); const bs = await inv('bootstrap'); S.favorites = bs.favorites; S.recents = bs.recents; renderCats(); renderChips(); toast('Cleared'); }));
+  document.querySelectorAll('[data-clear]').forEach((b) => (b.onclick = async () => { await inv('clear_store', { what: b.dataset.clear }); const bs = await inv('bootstrap'); S.favorites = bs.favorites; S.recents = bs.recents; renderMenu(); toast('Cleared'); }));
   document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('mousedown', (e) => e.target === o && (o.hidden = true)));
   $('palette-input').addEventListener('input', () => { palSel = 0; renderPalette(); });
   $('palette-input').addEventListener('keydown', (e) => {
@@ -182,7 +194,7 @@ function bind() {
   if (b.platform === 'macos' || b.platform === 'windows') document.body.classList.add('native-blur');
   if (b.platform !== 'macos') $('palette-btn').querySelector('kbd').textContent = 'Ctrl K';
   $('themes-dir').textContent = b.themes_dir;
-  bind(); applyTheme(); renderProblems(); renderCats();
+  bind(); applyTheme(); renderProblems(); renderMenu();
   const first = b.last_tool && toolById(b.last_tool) ? b.last_tool : S.tools[0].id;
   await selectTool(first);
 })().catch((e) => { document.body.textContent = 'Failed to start: ' + e; });

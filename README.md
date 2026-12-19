@@ -55,7 +55,7 @@ Add an entry to the registry in `crates/dev2lz-core/src/tools/` (id, name, categ
 
 ## Themes
 
-Themes are JSON files validated against `theme.schema.json`. Open Appearance → *Open themes folder*, copy `example-sunset.json.disabled` to `something.json`, edit it and press *Reload themes*. Invalid files are listed with their errors. Details in [docs/themes.md](docs/themes.md).
+Themes are JSON files validated against `theme.schema.json`. Open Settings → *Open themes folder*, copy `example-sunset.json.disabled` to `something.json`, edit it and press *Reload themes*. Invalid files are listed with their errors. Details in [docs/themes.md](docs/themes.md).
 
 ## Status
 
