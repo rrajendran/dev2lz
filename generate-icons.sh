@@ -1,1 +1,0 @@
-npx electron-icon-builder --input=assets/icon-light.png  --output=./assets

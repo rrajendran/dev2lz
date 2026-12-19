@@ -2,7 +2,7 @@
 
 A fast, offline-first, privacy-preserving desktop app for developer utilities (converters, formatters, generators) on macOS, Windows and Linux.
 
-The app is being migrated from Electron to **Rust + Tauri 2** (branch `rust-migration`), with a liquid-glass UI and JSON themes. The Electron app is still in the repo (`src/`, `plugins/`) until parity is confirmed. See [docs/rust-migration.md](docs/rust-migration.md) and [docs/themes.md](docs/themes.md).
+The app is being migrated from Electron to **Rust + Tauri 2** (branch `rust-migration`), with a liquid-glass UI and JSON themes. The Electron code was removed on this branch; it is preserved at tag `electron-final`. See [docs/rust-migration.md](docs/rust-migration.md) and [docs/themes.md](docs/themes.md).
 
 ![Dev2lz Screenshot](docs/screenshot.png)
 
@@ -46,7 +46,7 @@ crates/dev2lz-core/   # all tools, theme engine, state store (no network code)
 src-tauri/            # Tauri shell: commands, window effects, dialogs
 ui/                   # HTML/CSS/JS glass UI (no bundler)
 docs/                 # migration plan, theme guide
-.github/workflows/    # rust.yml (macOS/Windows/Linux CI), ci.yml + release.yml (Electron)
+.github/workflows/    # rust.yml (macOS/Windows/Linux CI)
 ```
 
 ### Adding a tool
@@ -65,16 +65,7 @@ Themes are JSON files validated against `theme.schema.json`. Open Appearance →
 
 ## Legacy Electron app
 
-Still present for parity checking.
-
-```bash
-npm install
-npm run dev      # development
-npm test         # unit tests
-npm run build    # production build (build:mac / build:win / build:linux)
-```
-
-Structure: `src/main` (main process, preload, storage), `src/renderer` (UI), `plugins/` (tool plugins), `plugin-manager.js`, `tests/`. Releases are built by GitHub Actions on version tags.
+Removed from this branch. The last Electron state is tagged `electron-final` (`git checkout electron-final`).
 
 ## Security
 
