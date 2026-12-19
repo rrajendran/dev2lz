@@ -1,5 +1,7 @@
 # Dev2lz - Developer Utilities
 
+> **Rust migration (branch `rust-migration`)**: a Tauri + Rust version with a liquid-glass UI and JSON themes lives in `crates/`, `src-tauri/` and `ui/`. See [docs/rust-migration.md](docs/rust-migration.md) and [docs/themes.md](docs/themes.md). The Electron app is unchanged.
+
 A fast, offline-first, privacy-preserving desktop app for developer utilities (converters, formatters, generators). Built with Electron.
 
 ![Dev2lz Screenshot](docs/screenshot.png)
