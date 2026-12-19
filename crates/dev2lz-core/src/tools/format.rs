@@ -114,31 +114,176 @@ pub fn format_html(text: &str, size: usize) -> Result<String, String> {
 
 pub fn format_markdown(text: &str) -> Result<(String, String), String> {
     nonempty(text, "Markdown")?;
-    let mut f = text.replace("\r\n", "\n");
-    f = f
-        .split('\n')
-        .map(str::trim_end)
-        .collect::<Vec<_>>()
-        .join("\n");
-    f = regex::Regex::new(r"\n{3,}")
-        .unwrap()
-        .replace_all(&f, "\n\n")
-        .into_owned();
+    let src = text.replace("\r\n", "\n");
+    // Tidy outside fenced code blocks only: trim trailing spaces (keeping a
+    // two-space hard line break) and collapse runs of blank lines.
+    let mut out: Vec<String> = Vec::new();
+    let mut fence: Option<String> = None;
+    let mut blanks = 0;
+    for line in src.split('\n') {
+        let t = line.trim_start();
+        let marker = if t.starts_with("```") {
+            Some("```")
+        } else if t.starts_with("~~~") {
+            Some("~~~")
+        } else {
+            None
+        };
+        if let Some(m) = marker {
+            match &fence {
+                None => fence = Some(m.to_string()),
+                Some(f) if f == m => fence = None,
+                _ => {}
+            }
+            blanks = 0;
+            out.push(line.trim_end().to_string());
+            continue;
+        }
+        if fence.is_some() {
+            out.push(line.to_string());
+            continue;
+        }
+        let trimmed = line.trim_end();
+        let hard_break = !trimmed.is_empty()
+            && !trimmed.starts_with('#')
+            && line.len() - trimmed.len() >= 2
+            && line.ends_with("  ");
+        if trimmed.is_empty() {
+            blanks += 1;
+            if blanks > 1 {
+                continue;
+            }
+            out.push(String::new());
+        } else {
+            blanks = 0;
+            out.push(if hard_break {
+                format!("{trimmed}  ")
+            } else {
+                trimmed.to_string()
+            });
+        }
+    }
+    let f = out.join("\n");
     let rendered = render_markdown(&f);
     Ok((f, rendered))
 }
 
-/// Render Markdown to HTML. Raw HTML in the source is escaped (never executed);
+fn emoji(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "smile" => "😄",
+        "joy" => "😂",
+        "grinning" => "😀",
+        "wink" => "😉",
+        "heart" => "❤️",
+        "thumbsup" | "+1" => "👍",
+        "thumbsdown" | "-1" => "👎",
+        "tada" => "🎉",
+        "rocket" => "🚀",
+        "fire" => "🔥",
+        "star" => "⭐",
+        "sparkles" => "✨",
+        "warning" => "⚠️",
+        "white_check_mark" | "check" => "✅",
+        "x" => "❌",
+        "bug" => "🐛",
+        "memo" => "📝",
+        "bulb" => "💡",
+        "eyes" => "👀",
+        "pray" => "🙏",
+        "clap" => "👏",
+        "thinking" => "🤔",
+        "100" => "💯",
+        "construction" => "🚧",
+        "lock" => "🔒",
+        "book" => "📖",
+        "zap" => "⚡",
+        _ => return None,
+    })
+}
+
+/// Inline extras that CommonMark lacks: ==highlight==, :emoji: shortcodes and
+/// bare http(s) URLs. Applied to plain text only, never inside code or links.
+fn decorate(text: &str) -> String {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        regex::Regex::new(r"==([^=\n]+)==|\^([^\s^]+)\^|~([^\s~]+)~|:([a-z0-9_+\-]+):|(https?://[^\s<>]+[^\s<>.,;:!?)\]'\x22])").unwrap()
+    });
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let mut out = String::new();
+    let mut last = 0;
+    for c in re.captures_iter(text) {
+        let m = c.get(0).unwrap();
+        out.push_str(&esc(&text[last..m.start()]));
+        if let Some(h) = c.get(1) {
+            out.push_str(&format!("<mark>{}</mark>", esc(h.as_str())));
+        } else if let Some(h) = c.get(2) {
+            out.push_str(&format!("<sup>{}</sup>", esc(h.as_str())));
+        } else if let Some(h) = c.get(3) {
+            out.push_str(&format!("<sub>{}</sub>", esc(h.as_str())));
+        } else if let Some(e) = c.get(4) {
+            match emoji(e.as_str()) {
+                Some(g) => out.push_str(g),
+                None => out.push_str(&esc(m.as_str())),
+            }
+        } else if let Some(u) = c.get(5) {
+            let u = esc(u.as_str());
+            out.push_str(&format!("<a href=\"{u}\">{u}</a>"));
+        }
+        last = m.end();
+    }
+    out.push_str(&esc(&text[last..]));
+    out
+}
+
+/// Render Markdown to sanitised HTML. Supports the basic and extended syntax
+/// from markdownguide.org: headings (+ `{#id .class}` attributes), emphasis,
+/// lists, task lists, code and fenced code, tables, blockquotes (+ GFM alerts),
+/// links, autolinks, images, footnotes, definition lists, strikethrough,
+/// ==highlight==, sub/superscript, emoji shortcodes and inline HTML. Raw HTML
+/// is run through an allow-list sanitiser, so scripts and handlers never survive.
 /// ```mermaid blocks become `<pre class="mermaid">` for client-side rendering.
 pub fn render_markdown(md: &str) -> String {
     let opts = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
-        | Options::ENABLE_FOOTNOTES;
+        | Options::ENABLE_FOOTNOTES
+        | Options::ENABLE_HEADING_ATTRIBUTES
+        | Options::ENABLE_DEFINITION_LIST
+        | Options::ENABLE_SUPERSCRIPT
+        | Options::ENABLE_SUBSCRIPT
+        | Options::ENABLE_GFM
+        | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
     let mut mermaid = false;
+    let mut in_code = false;
+    let mut in_link = false;
+    let mut in_meta = false;
     let mut buf = String::new();
-    let events = Parser::new_ext(md, opts).filter_map(|ev| match ev {
-        Event::Html(h) | Event::InlineHtml(h) => Some(Event::Text(h)),
+    let mut merged: Vec<Event> = Vec::new();
+    for ev in Parser::new_ext(md, opts) {
+        if let (Event::Text(t), Some(Event::Text(prev))) = (&ev, merged.last_mut()) {
+            let mut joined = prev.to_string();
+            joined.push_str(t);
+            *prev = joined.into();
+        } else {
+            merged.push(ev);
+        }
+    }
+    let events = merged.into_iter().filter_map(|ev| match ev {
+        Event::Start(Tag::MetadataBlock(_)) => {
+            in_meta = true;
+            None
+        }
+        Event::End(TagEnd::MetadataBlock(_)) => {
+            in_meta = false;
+            None
+        }
+        Event::Text(_) if in_meta => None,
         Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) if lang.trim() == "mermaid" => {
             mermaid = true;
             buf.clear();
@@ -158,11 +303,43 @@ pub fn render_markdown(md: &str) -> String {
                 format!("<pre class=\"mermaid\">{esc}</pre>\n").into(),
             ))
         }
+        Event::Start(Tag::CodeBlock(_)) => {
+            in_code = true;
+            Some(ev)
+        }
+        Event::End(TagEnd::CodeBlock) => {
+            in_code = false;
+            Some(ev)
+        }
+        Event::Start(Tag::Link { .. }) => {
+            in_link = true;
+            Some(ev)
+        }
+        Event::End(TagEnd::Link) => {
+            in_link = false;
+            Some(ev)
+        }
+        Event::Text(t) if !in_code && !in_link => Some(Event::Html(decorate(&t).into())),
         other => Some(other),
     });
-    let mut out = String::new();
-    html::push_html(&mut out, events);
-    out
+    let mut raw = String::new();
+    html::push_html(&mut raw, events);
+    sanitize(&raw)
+}
+
+fn sanitize(raw: &str) -> String {
+    let mut b = ammonia::Builder::default();
+    b.add_tags([
+        "input", "mark", "details", "summary", "kbd", "dl", "dt", "dd",
+    ])
+    .add_generic_attributes(["id", "class"])
+    .add_tag_attributes("input", ["type", "checked", "disabled"])
+    .add_tag_attributes("td", ["align"])
+    .add_tag_attributes("th", ["align"])
+    .add_tag_attributes("img", ["src", "alt", "title", "width", "height"])
+    .add_url_schemes(["data"])
+    .link_rel(Some("noopener noreferrer"));
+    b.clean(raw).to_string()
 }
 
 pub fn tools() -> Vec<Tool> {
@@ -334,5 +511,31 @@ mod tests {
         assert!(r.contains("<pre class=\"mermaid\">graph TD; A--&gt;B"));
         let (_, r) = format_markdown("<script>alert(1)</script>").unwrap();
         assert!(!r.contains("<script>"));
+    }
+
+    #[test]
+    fn markdown_extended() {
+        let md = "## H {#id}\n\n| a | b |\n|---|:-:|\n| 1 | 2 |\n\n- [x] done\n- [ ] todo\n\n~~gone~~ ==hi== H~2~O X^2^ :tada:\n\nTerm\n: Def\n\nnote[^1]\n\n[^1]: fn\n\nsee https://example.com/a.\n\n<kbd>Ctrl</kbd> <img src=x onerror=alert(1)>\n\n```rust\nlet a = 1;  \n```\n";
+        let (f, r) = format_markdown(md).unwrap();
+        assert!(f.contains("let a = 1;  \n"), "code untouched");
+        for needle in [
+            "<table>",
+            "checked",
+            "<del>gone</del>",
+            "<mark>hi</mark>",
+            "<sub>2</sub>",
+            "<sup>2</sup>",
+            "🎉",
+            "<dl>",
+            "footnote",
+            "id=\"id\"",
+            "<kbd>Ctrl</kbd>",
+            "<a href=\"https://example.com/a\"",
+        ] {
+            assert!(r.contains(needle), "missing {needle} in {r}");
+        }
+        assert!(!r.contains("onerror"));
+        let (f, _) = format_markdown("a  \nb\n").unwrap();
+        assert_eq!(f, "a  \nb\n");
     }
 }

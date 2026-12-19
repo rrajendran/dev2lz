@@ -12,7 +12,11 @@ use dev2lz_core::{
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::{path::PathBuf, sync::Mutex};
-use tauri::{Manager, State};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Manager, State, WindowEvent,
+};
 use tauri_plugin_dialog::DialogExt;
 
 struct App {
@@ -190,7 +194,16 @@ fn main() {
             if let Some(win) = app.get_webview_window("main") {
                 apply_window_effects(&win);
             }
+            build_tray(app)?;
             Ok(())
+        })
+        // Closing the window hides it; the app keeps running in the tray /
+        // menu bar until "Quit" is chosen there.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             bootstrap,
@@ -207,8 +220,55 @@ fn main() {
             open_text_file,
             save_text_file
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Dev2lz");
+        .build(tauri::generate_context!())
+        .expect("error while building Dev2lz")
+        .run(|app, event| {
+            // macOS: clicking the Dock icon while hidden brings the window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
+}
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+fn build_tray(app: &tauri::App) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "show", "Show Dev2lz", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Dev2lz", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show, &quit])?;
+    let mut b = TrayIconBuilder::with_id("main")
+        .tooltip("Dev2lz")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, e| match e.id.as_ref() {
+            "show" => show_main(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, e| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = e
+            {
+                show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        b = b.icon(icon.clone());
+    }
+    b.build(app)?;
+    Ok(())
 }
 
 /// Real OS-level translucency where available; the UI falls back to a CSS-only
