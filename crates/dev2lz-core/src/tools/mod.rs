@@ -171,6 +171,7 @@ pub struct Tool {
     pub description: &'static str,
     pub mode: &'static str,
     pub preview: Preview,
+    pub no_input: bool,
     pub params: Vec<Param>,
     pub run: RunFn,
 }
@@ -184,6 +185,7 @@ pub struct ToolInfo {
     pub description: &'static str,
     pub mode: &'static str,
     pub preview: Preview,
+    pub no_input: bool,
     pub params: Vec<Param>,
 }
 
@@ -207,12 +209,18 @@ pub(crate) fn tool(
         description,
         mode: "text",
         preview: Preview::None,
+        no_input: false,
         params: vec![],
         run,
     }
 }
 
 impl Tool {
+    /// The tool generates output from options alone; the UI hides the input pane.
+    pub fn no_input(mut self) -> Self {
+        self.no_input = true;
+        self
+    }
     pub(crate) fn mode(mut self, mode: &'static str) -> Self {
         self.mode = mode;
         self
@@ -258,6 +266,7 @@ pub fn list() -> Vec<ToolInfo> {
             description: t.description,
             mode: t.mode,
             preview: t.preview,
+            no_input: t.no_input,
             params: t.params,
         })
         .collect();

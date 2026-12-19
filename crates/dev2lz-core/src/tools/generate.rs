@@ -198,6 +198,7 @@ pub fn tools() -> Vec<Tool> {
             "Generate UUIDs (v4)",
             |i| ok(uuids(i.int("count", 1, 1, 100) as usize).join("\n")),
         )
+        .no_input()
         .params(vec![Param::number("count", "How many", 1.0, 1.0, 100.0)]),
         tool(
             "nanoid-generator",
@@ -212,6 +213,7 @@ pub fn tools() -> Vec<Tool> {
                 .join("\n"))
             },
         )
+        .no_input()
         .params(vec![
             Param::number("count", "How many", 1.0, 1.0, 100.0),
             Param::number("size", "Length", 21.0, 8.0, 128.0),
@@ -272,6 +274,7 @@ pub fn tools() -> Vec<Tool> {
                 .join("\n"))
             },
         )
+        .no_input()
         .params(vec![
             Param::number("count", "How many", 1.0, 1.0, 100.0),
             Param::number("length", "Length", 16.0, 4.0, 256.0),
@@ -291,6 +294,7 @@ pub fn tools() -> Vec<Tool> {
                 ))
             },
         )
+        .no_input()
         .params(vec![
             Param::number("paragraphs", "Paragraphs", 3.0, 1.0, 50.0),
             Param::number("wordsPerParagraph", "Words per paragraph", 50.0, 5.0, 500.0),

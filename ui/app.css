@@ -166,3 +166,7 @@ body.dark .menu-item:hover{background:rgba(255,255,255,.1)}
 .preview .footnote-definition{font-size:.9em;display:flex;gap:.5em;border-top:1px solid var(--border);margin-top:.6em}
 .preview .footnote-definition p{margin:.2em 0}
 .preview details{margin:.6em 0}
+
+/* generators: no input pane */
+body.no-input #input-pane,body.no-input #open-btn,body.no-input #clear-btn,body.no-input #swap-btn{display:none}
+body.no-input .panes{grid-template-columns:1fr}

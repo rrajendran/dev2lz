@@ -94,6 +94,8 @@ function paramValues() {
   }
   return o;
 }
+const OPT_LABELS = { '  ': '2 spaces', '    ': '4 spaces', '\t': 'Tab' };
+const optLabel = (o) => OPT_LABELS[o] || o;
 function renderOptions(saved) {
   const box = $('options'); box.innerHTML = '';
   box.hidden = !S.tool.params.length;
@@ -101,7 +103,7 @@ function renderOptions(saved) {
     const v = saved && p.name in saved ? saved[p.name] : p.default;
     const l = document.createElement('label'); let c;
     if (p.kind === 'bool') { c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!v; }
-    else if (p.kind === 'select') { c = document.createElement('select'); for (const o of p.options) { const e = document.createElement('option'); e.value = e.textContent = o; c.appendChild(e); } c.value = v; }
+    else if (p.kind === 'select') { c = document.createElement('select'); for (const o of p.options) { const e = document.createElement('option'); e.value = o; e.textContent = optLabel(o); c.appendChild(e); } c.value = v; }
     else { c = document.createElement('input'); c.type = p.kind === 'number' ? 'number' : 'text'; c.value = v; if (p.min != null) c.min = p.min; if (p.max != null) c.max = p.max; }
     c.dataset.param = p.name; c.addEventListener('change', () => { schedSave(); if (S.tool.params.length) run(); });
     l.append(c, document.createTextNode(p.label)); if (p.kind === 'bool') l.prepend(c);
@@ -118,8 +120,10 @@ async function selectTool(id, opts = {}) {
   renderOptions(ed && ed.params);
   E.input.value = ed ? ed.input : ''; showResult(null);
   showView('tool');
+  document.body.classList.toggle('no-input', !!t.no_input);
   inv('set_last_tool', { id }); S.recents = await inv('add_recent', { id }); renderMenu();
-  if (E.input.value) run(); E.input.focus();
+  if (E.input.value || t.no_input) run();
+  if (!t.no_input) E.input.focus();
 }
 function showResult(r, error) {
   $('error').hidden = !error; $('error').textContent = error || '';
