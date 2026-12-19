@@ -221,7 +221,7 @@ async function checkUpdates({ auto = false } = {}) {
     pendingUpdate = u; st.textContent = `Version ${u.version} is available (you have ${u.current}).`;
     if (auto) return installUpdate();
     $('upd-install').hidden = false;
-  } catch (e) { st.textContent = 'Update check failed: ' + e; }
+  } catch (e) { st.textContent = /valid release JSON|404/i.test(String(e)) ? 'No published release found yet, so there is nothing to update to.' : 'Update check failed: ' + e; }
 }
 async function installUpdate() {
   $('upd-status').textContent = 'Downloading and installing…'; $('upd-install').disabled = true;
