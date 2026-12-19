@@ -692,6 +692,120 @@ aside.sidebar.collapsed {
   gap: 2px;
 }
 
+.diagram-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  background: var(--vscode-panel);
+  border-bottom: 1px solid var(--vscode-border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+}
+
+.diagram-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  min-width: 100px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--vscode-muted);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.diagram-tab:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-hover);
+}
+
+.diagram-tab.active {
+  color: var(--vscode-foreground);
+  background: var(--vscode-active);
+  border-color: var(--vscode-border);
+}
+
+.diagram-tab.dragging {
+  opacity: 0.55;
+}
+
+.diagram-tab.drag-over {
+  border-color: var(--vscode-accent);
+}
+
+.diagram-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.diagram-tab-rename-input {
+  width: 100%;
+  min-width: 60px;
+  border: 1px solid var(--vscode-accent);
+  border-radius: 4px;
+  background: var(--vscode-editor-bg);
+  color: var(--vscode-foreground);
+  padding: 1px 6px;
+  font-size: 12px;
+  outline: none;
+}
+
+.diagram-tab-dirty {
+  display: none;
+  font-size: 10px;
+  line-height: 1;
+  color: #f5c542;
+}
+
+.diagram-tab.dirty .diagram-tab-dirty {
+  display: inline-block;
+}
+
+.diagram-tab-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.diagram-tab-close:hover {
+  background: var(--vscode-hover);
+}
+
+.diagram-tab-add {
+  border: 1px dashed var(--vscode-border);
+  background: transparent;
+  color: var(--vscode-muted);
+  cursor: pointer;
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.diagram-tab-add:hover {
+  color: var(--vscode-foreground);
+  border-color: var(--vscode-accent);
+  background: var(--vscode-hover);
+}
+
 .diagram-monaco-container {
   flex: 1;
   min-height: 0;
@@ -732,6 +846,19 @@ aside.sidebar.collapsed {
 .diagram-preview-inner svg {
   display: block;
   max-width: none;
+}
+
+.diagram-preview-inner .label,
+.diagram-preview-inner .nodeLabel,
+.diagram-preview-inner .edgeLabel {
+  text-align: center !important;
+}
+
+.diagram-preview-inner .label foreignObject div,
+.diagram-preview-inner .nodeLabel foreignObject div,
+.diagram-preview-inner .edgeLabel foreignObject div {
+  text-align: center !important;
+  justify-content: center !important;
 }
 
 .diagram-error-msg {

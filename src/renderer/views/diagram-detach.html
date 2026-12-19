@@ -231,7 +231,15 @@
       try {
         const mermaid = await loadMermaid();
         const isDark = document.body.classList.contains('theme-dark');
-        mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default', securityLevel: 'loose' });
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: isDark ? 'dark' : 'default',
+          securityLevel: 'loose',
+          themeCSS: [
+            '.label, .nodeLabel, .edgeLabel { text-align: center !important; }',
+            '.label foreignObject div, .nodeLabel foreignObject div, .edgeLabel foreignObject div { text-align: center !important; justify-content: center !important; }',
+          ].join(' '),
+        });
         innerEl.innerHTML = `<div class="mermaid">${code.trim()}</div>`;
         await mermaid.run({ nodes: innerEl.querySelectorAll('.mermaid') });
         if (errorEl) errorEl.style.display = 'none';

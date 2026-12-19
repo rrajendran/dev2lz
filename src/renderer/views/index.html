@@ -154,11 +154,18 @@
 
             <!-- Diagram view (Mermaid) - shown instead of editor-split for diagram tools -->
             <div id="diagram-view" style="display:none">
+              <div id="diagram-tabs" class="diagram-tabs"></div>
               <div class="diagram-split">
                 <div class="diagram-editor-pane" id="diagram-editor-pane">
                   <div class="diagram-pane-header">
                     <h3>Mermaid Code</h3>
                     <div class="diagram-editor-actions">
+                      <button class="icon-btn" id="diagram-open-btn" title="Open .mmd files">
+                        <i class="fas fa-folder-open"></i>
+                      </button>
+                      <button class="icon-btn" id="diagram-save-btn" title="Save as .mmd">
+                        <i class="fas fa-save"></i>
+                      </button>
                       <button class="icon-btn" id="diagram-copy-code-btn" title="Copy code">
                         <i class="fas fa-copy"></i>
                       </button>

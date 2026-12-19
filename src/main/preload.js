@@ -45,6 +45,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   // Diagram detach API
   openDiagramWindow: () => ipcRenderer.invoke('open-diagram-window'),
+  openMermaidFiles: () => ipcRenderer.invoke("open-mermaid-files"),
+  saveMermaidFile: (payload) => ipcRenderer.invoke("save-mermaid-file", payload),
+  openMarkdownFile: () => ipcRenderer.invoke("open-markdown-file"),
+  saveMarkdownFile: (payload) => ipcRenderer.invoke("save-markdown-file", payload),
+  saveTextFile: (payload) => ipcRenderer.invoke("save-text-file", payload),
+  onFileMenuAction: (callback) => {
+    ipcRenderer.on("file-menu-action", (_event, action) => callback(action));
+  },
   onDiagramWindowClosed: (callback) => {
     ipcRenderer.on('diagram-window-closed', () => callback());
   },

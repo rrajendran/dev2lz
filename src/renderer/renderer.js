@@ -777,6 +777,18 @@ function defineOatmilkTheme(monaco) {
 }
 
 // Load mermaid.js from vendor or node_modules
+function getMermaidConfig(theme) {
+  return {
+    startOnLoad: false,
+    theme,
+    securityLevel: 'loose',
+    themeCSS: [
+      '.label, .nodeLabel, .edgeLabel { text-align: center !important; }',
+      '.label foreignObject div, .nodeLabel foreignObject div, .edgeLabel foreignObject div { text-align: center !important; justify-content: center !important; }',
+    ].join(' '),
+  };
+}
+
 function loadMermaid() {
   return new Promise((resolve, reject) => {
     if (window.mermaid) return resolve(window.mermaid);
@@ -796,7 +808,7 @@ function loadMermaid() {
       scr.src = src;
       scr.onload = () => {
         if (window.mermaid) {
-          window.mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+          window.mermaid.initialize(getMermaidConfig('default'));
           resolve(window.mermaid);
         } else {
           tryNext();
@@ -821,7 +833,7 @@ async function updateMarkdownPreview(html) {
     const mermaid = await loadMermaid();
     // Determine theme for mermaid based on current app theme
     const theme = document.body.classList.contains('theme-dark') ? 'dark' : 'default';
-    mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
+    mermaid.initialize(getMermaidConfig(theme));
     await mermaid.run({ nodes: previewEl.querySelectorAll('pre.mermaid') });
   } catch (err) {
     console.warn('Mermaid rendering failed:', err);
@@ -930,6 +942,173 @@ function downloadMarkdown(content, filename = 'document.md') {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+const MARKDOWN_FILE_STATE_KEY = '__markdown_file_state_v1__';
+
+function getMarkdownFileState() {
+  if (window.__markdownFileState) return window.__markdownFileState;
+  let state = { path: null, name: 'document.md' };
+  try {
+    const raw = localStorage.getItem(MARKDOWN_FILE_STATE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = {
+        path: parsed && parsed.path ? parsed.path : null,
+        name: parsed && parsed.name ? parsed.name : 'document.md',
+      };
+    }
+  } catch (err) {
+    console.warn('Failed to restore markdown file state:', err);
+  }
+  window.__markdownFileState = state;
+  return state;
+}
+
+function persistMarkdownFileState() {
+  const state = getMarkdownFileState();
+  localStorage.setItem(MARKDOWN_FILE_STATE_KEY, JSON.stringify(state));
+}
+
+function getInputEditorValue() {
+  if (window.__monaco_input_editor) {
+    return window.__monaco_input_editor.getValue();
+  }
+  const inputTextarea = document.getElementById('input-textarea');
+  return inputTextarea ? inputTextarea.value : '';
+}
+
+function setInputEditorValue(value) {
+  if (window.__monaco_input_editor) {
+    window.__monaco_input_editor.setValue(value || '');
+    return;
+  }
+  const inputTextarea = document.getElementById('input-textarea');
+  if (inputTextarea) inputTextarea.value = value || '';
+}
+
+function clearOutputEditorValue() {
+  if (window.__monaco_output_editor) {
+    window.__monaco_output_editor.setValue('');
+    return;
+  }
+  const outputTextarea = document.getElementById('output-textarea');
+  if (outputTextarea) outputTextarea.value = '';
+}
+
+async function ensureToolActive(toolId) {
+  if (!appState || !toolId) return false;
+  if (appState.currentTool && appState.currentTool.id === toolId) return true;
+  await selectTool(toolId);
+  return true;
+}
+
+async function markdownNewDocument() {
+  await ensureToolActive('markdown-formatter');
+  setInputEditorValue('');
+  clearOutputEditorValue();
+  const state = getMarkdownFileState();
+  state.path = null;
+  state.name = 'document.md';
+  persistMarkdownFileState();
+}
+
+async function markdownOpenDocument() {
+  await ensureToolActive('markdown-formatter');
+  if (!window.electronAPI || typeof window.electronAPI.openMarkdownFile !== 'function') {
+    showError('Open is not available for Markdown');
+    return;
+  }
+
+  const file = await window.electronAPI.openMarkdownFile();
+  if (!file) return;
+  setInputEditorValue(file.content || '');
+  clearOutputEditorValue();
+
+  const state = getMarkdownFileState();
+  state.path = file.path;
+  state.name = file.name || basenameFromPath(file.path);
+  persistMarkdownFileState();
+}
+
+async function markdownSaveDocument({ saveAs = false } = {}) {
+  await ensureToolActive('markdown-formatter');
+  const content = getInputEditorValue();
+  const state = getMarkdownFileState();
+
+  if (!saveAs && state.path && window.electronAPI && typeof window.electronAPI.saveTextFile === 'function') {
+    await window.electronAPI.saveTextFile({ path: state.path, content });
+    showSuccess(`Saved ${state.name || basenameFromPath(state.path)}`);
+    return;
+  }
+
+  if (!window.electronAPI || typeof window.electronAPI.saveMarkdownFile !== 'function') {
+    showError('Save is not available for Markdown');
+    return;
+  }
+
+  const result = await window.electronAPI.saveMarkdownFile({
+    defaultPath: state.path || state.name || 'document.md',
+    content,
+  });
+  if (!result || result.canceled) return;
+
+  state.path = result.path || state.path;
+  state.name = result.name || basenameFromPath(state.path);
+  persistMarkdownFileState();
+  showSuccess(`Saved ${state.name}`);
+}
+
+async function handleFileMenuAction(action) {
+  const currentToolId = appState && appState.currentTool ? appState.currentTool.id : null;
+  const isMermaid = currentToolId === 'mermaid-diagram';
+  const isMarkdown = currentToolId === 'markdown-formatter';
+
+  if (!isMermaid && !isMarkdown) {
+    showStatus('File menu actions are available in Mermaid Diagram and Markdown Formatter', 'info');
+    return;
+  }
+
+  try {
+    if (isMermaid) {
+      if (action === 'new') {
+        createNewMermaidTab();
+        return;
+      }
+      if (action === 'open') {
+        await openMermaidFilesIntoTabs();
+        return;
+      }
+      if (action === 'save') {
+        await saveActiveMermaidTabAsMmd({ saveAs: false });
+        return;
+      }
+      if (action === 'save-as') {
+        await saveActiveMermaidTabAsMmd({ saveAs: true });
+        return;
+      }
+      return;
+    }
+
+    if (action === 'new') {
+      await markdownNewDocument();
+      return;
+    }
+    if (action === 'open') {
+      await markdownOpenDocument();
+      return;
+    }
+    if (action === 'save') {
+      await markdownSaveDocument({ saveAs: false });
+      return;
+    }
+    if (action === 'save-as') {
+      await markdownSaveDocument({ saveAs: true });
+    }
+  } catch (err) {
+    console.error('File menu action failed:', err);
+    showError(err.message || 'File operation failed');
+  }
 }
 
 document.getElementById('download-md-btn')?.addEventListener('click', () => {
@@ -1631,6 +1810,12 @@ function setupGlobalEventListeners() {
   window.electronAPI.onUpdateDownloaded((_info) => {
     showNotification("Update downloaded. Restart to install.", true);
   });
+
+  if (window.electronAPI && typeof window.electronAPI.onFileMenuAction === 'function') {
+    window.electronAPI.onFileMenuAction((action) => {
+      handleFileMenuAction(action);
+    });
+  }
 }
 
 // Utility functions
@@ -1869,6 +2054,346 @@ const DEFAULT_MERMAID_CODE = `flowchart TD
     C --> E([End])
     D --> E`;
 
+const MERMAID_TABS_STORAGE_KEY = '__mermaid_tabs_state_v1__';
+const MERMAID_DETACH_CODE_KEY = '__mermaid_detach_code__';
+
+function createDefaultMermaidTab() {
+  return {
+    id: `tab-${Date.now()}`,
+    title: 'Untitled.mmd',
+    path: null,
+    code: DEFAULT_MERMAID_CODE,
+    savedCode: DEFAULT_MERMAID_CODE,
+    isDirty: false,
+  };
+}
+
+function createMermaidTab(title, code, filePath = null) {
+  return {
+    id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title: title || 'Untitled.mmd',
+    path: filePath,
+    code: typeof code === 'string' ? code : DEFAULT_MERMAID_CODE,
+    savedCode: typeof code === 'string' ? code : DEFAULT_MERMAID_CODE,
+    isDirty: false,
+  };
+}
+
+function getNextUntitledTabName() {
+  const state = getMermaidTabsState();
+  const used = new Set(state.tabs.map((tab) => tab.title));
+  if (!used.has('Untitled.mmd')) return 'Untitled.mmd';
+
+  let idx = 2;
+  while (used.has(`Untitled ${idx}.mmd`)) {
+    idx += 1;
+  }
+  return `Untitled ${idx}.mmd`;
+}
+
+function createNewMermaidTab() {
+  const state = getMermaidTabsState();
+  const tab = createMermaidTab(getNextUntitledTabName(), DEFAULT_MERMAID_CODE, null);
+  state.tabs.push(tab);
+  state.activeTabId = tab.id;
+  persistMermaidTabsState();
+  renderMermaidTabs();
+  setActiveMermaidTab(tab.id);
+}
+
+function renameMermaidTab(tabId) {
+  const state = getMermaidTabsState();
+  const tab = state.tabs.find((item) => item.id === tabId);
+  if (!tab) return false;
+
+  const tabsEl = document.getElementById('diagram-tabs');
+  if (!tabsEl) return false;
+  const tabEl = tabsEl.querySelector(`.diagram-tab[data-tab-id="${tabId}"]`);
+  if (!tabEl) return false;
+
+  const titleEl = tabEl.querySelector('.diagram-tab-title');
+  if (!titleEl) return false;
+
+  // Prevent multiple active inline editors.
+  if (tabsEl.querySelector('.diagram-tab-rename-input')) return false;
+
+  const originalTitle = tab.title;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'diagram-tab-rename-input';
+  input.value = originalTitle;
+  input.setAttribute('aria-label', 'Rename tab');
+
+  const commit = () => {
+    const nextTitle = input.value.trim();
+    if (nextTitle) {
+      tab.title = nextTitle;
+      persistMermaidTabsState();
+    }
+    renderMermaidTabs();
+  };
+
+  const cancel = () => {
+    tab.title = originalTitle;
+    renderMermaidTabs();
+  };
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commit();
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      cancel();
+    }
+  });
+
+  input.addEventListener('blur', () => {
+    commit();
+  });
+
+  titleEl.replaceWith(input);
+  input.focus();
+  input.select();
+  return true;
+}
+
+function moveMermaidTab(draggedId, targetId) {
+  if (!draggedId || !targetId || draggedId === targetId) return;
+
+  const state = getMermaidTabsState();
+  const from = state.tabs.findIndex((tab) => tab.id === draggedId);
+  const to = state.tabs.findIndex((tab) => tab.id === targetId);
+  if (from < 0 || to < 0) return;
+
+  const [dragged] = state.tabs.splice(from, 1);
+  state.tabs.splice(to, 0, dragged);
+  persistMermaidTabsState();
+  renderMermaidTabs();
+}
+
+function basenameFromPath(filePath) {
+  if (!filePath) return 'Untitled.mmd';
+  return filePath.split(/[\\/]/).pop() || 'Untitled.mmd';
+}
+
+function normalizePathForCompare(filePath) {
+  if (!filePath) return '';
+  return filePath.replace(/\\/g, '/').toLowerCase();
+}
+
+function getMermaidTabsState() {
+  if (window.__mermaidTabsState && Array.isArray(window.__mermaidTabsState.tabs)) {
+    return window.__mermaidTabsState;
+  }
+
+  let state = null;
+  try {
+    const raw = localStorage.getItem(MERMAID_TABS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.tabs) && parsed.tabs.length > 0) {
+        state = {
+          tabs: parsed.tabs
+            .filter((tab) => tab && typeof tab.id === 'string')
+            .map((tab) => ({
+              id: tab.id,
+              title: typeof tab.title === 'string' && tab.title ? tab.title : basenameFromPath(tab.path),
+              path: tab.path || null,
+              code: typeof tab.code === 'string' ? tab.code : '',
+              savedCode: typeof tab.savedCode === 'string' ? tab.savedCode : (typeof tab.code === 'string' ? tab.code : ''),
+              isDirty: typeof tab.isDirty === 'boolean' ? tab.isDirty : false,
+            })),
+          activeTabId: parsed.activeTabId,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to restore Mermaid tabs state:', err);
+  }
+
+  if (!state || !state.tabs || state.tabs.length === 0) {
+    const firstTab = createDefaultMermaidTab();
+    state = { tabs: [firstTab], activeTabId: firstTab.id };
+  }
+
+  if (!state.tabs.some((tab) => tab.id === state.activeTabId)) {
+    state.activeTabId = state.tabs[0].id;
+  }
+
+  window.__mermaidTabsState = state;
+  return state;
+}
+
+function persistMermaidTabsState() {
+  const state = getMermaidTabsState();
+  const data = {
+    tabs: state.tabs.map((tab) => ({
+      id: tab.id,
+      title: tab.title,
+      path: tab.path,
+      code: tab.code,
+      savedCode: tab.savedCode,
+      isDirty: tab.isDirty,
+    })),
+    activeTabId: state.activeTabId,
+  };
+  localStorage.setItem(MERMAID_TABS_STORAGE_KEY, JSON.stringify(data));
+}
+
+function getActiveMermaidTab() {
+  const state = getMermaidTabsState();
+  return state.tabs.find((tab) => tab.id === state.activeTabId) || state.tabs[0] || null;
+}
+
+function renderMermaidTabs() {
+  const tabsEl = document.getElementById('diagram-tabs');
+  if (!tabsEl) return;
+
+  const state = getMermaidTabsState();
+  tabsEl.innerHTML = '';
+
+  state.tabs.forEach((tab) => {
+    const tabBtn = document.createElement('div');
+    tabBtn.setAttribute('role', 'button');
+    tabBtn.tabIndex = 0;
+    tabBtn.draggable = true;
+    tabBtn.className = 'diagram-tab';
+    tabBtn.dataset.tabId = tab.id;
+    if (tab.id === state.activeTabId) tabBtn.classList.add('active');
+    if (tab.isDirty) tabBtn.classList.add('dirty');
+    tabBtn.title = tab.path || tab.title;
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'diagram-tab-title';
+    titleEl.textContent = tab.title;
+    titleEl.ondblclick = (event) => {
+      event.stopPropagation();
+      renameMermaidTab(tab.id);
+    };
+    tabBtn.appendChild(titleEl);
+
+    const dirtyEl = document.createElement('span');
+    dirtyEl.className = 'diagram-tab-dirty';
+    dirtyEl.textContent = '●';
+    dirtyEl.setAttribute('aria-hidden', 'true');
+    tabBtn.appendChild(dirtyEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'diagram-tab-close';
+    closeBtn.title = `Close ${tab.title}`;
+    closeBtn.textContent = '×';
+    closeBtn.draggable = false;
+    closeBtn.onclick = (event) => {
+      event.stopPropagation();
+      closeMermaidTab(tab.id);
+    };
+    tabBtn.appendChild(closeBtn);
+
+    tabBtn.onclick = () => setActiveMermaidTab(tab.id);
+    tabBtn.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setActiveMermaidTab(tab.id);
+      }
+    };
+    tabBtn.ondragstart = (event) => {
+      window.__mermaidDraggedTabId = tab.id;
+      tabBtn.classList.add('dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', tab.id);
+      }
+    };
+    tabBtn.ondragend = () => {
+      tabBtn.classList.remove('dragging');
+      window.__mermaidDraggedTabId = null;
+      tabsEl.querySelectorAll('.diagram-tab.drag-over').forEach((el) => el.classList.remove('drag-over'));
+    };
+    tabBtn.ondragover = (event) => {
+      event.preventDefault();
+      tabBtn.classList.add('drag-over');
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    };
+    tabBtn.ondragleave = () => {
+      tabBtn.classList.remove('drag-over');
+    };
+    tabBtn.ondrop = (event) => {
+      event.preventDefault();
+      tabBtn.classList.remove('drag-over');
+      const draggedId = window.__mermaidDraggedTabId || (event.dataTransfer ? event.dataTransfer.getData('text/plain') : '');
+      moveMermaidTab(draggedId, tab.id);
+    };
+    tabsEl.appendChild(tabBtn);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'diagram-tab-add';
+  addBtn.title = 'New Mermaid tab';
+  addBtn.textContent = '+';
+  addBtn.onclick = () => createNewMermaidTab();
+  tabsEl.appendChild(addBtn);
+}
+
+function setActiveMermaidTab(tabId) {
+  const state = getMermaidTabsState();
+  const tab = state.tabs.find((item) => item.id === tabId);
+  if (!tab) return;
+
+  state.activeTabId = tab.id;
+  renderMermaidTabs();
+  persistMermaidTabsState();
+
+  if (window.__monaco_diagram_editor && window.__monaco_diagram_editor.getValue() !== tab.code) {
+    window.__monaco_diagram_editor.setValue(tab.code);
+  } else {
+    const ta = document.getElementById('diagram-fallback-textarea');
+    if (ta && ta.value !== tab.code) ta.value = tab.code;
+  }
+
+  renderMermaidDiagramPreview(tab.code);
+  localStorage.setItem(MERMAID_DETACH_CODE_KEY, tab.code || '');
+}
+
+function updateActiveMermaidTabCode(code) {
+  const state = getMermaidTabsState();
+  const active = getActiveMermaidTab();
+  if (!active) return;
+  active.code = code;
+  active.isDirty = code !== (active.savedCode || '');
+  if (!state.tabs.some((tab) => tab.id === active.id)) {
+    state.tabs.push(active);
+  }
+  persistMermaidTabsState();
+  renderMermaidTabs();
+  localStorage.setItem(MERMAID_DETACH_CODE_KEY, code || '');
+}
+
+function closeMermaidTab(tabId) {
+  const state = getMermaidTabsState();
+  const idx = state.tabs.findIndex((tab) => tab.id === tabId);
+  if (idx < 0) return;
+
+  state.tabs.splice(idx, 1);
+
+  if (state.tabs.length === 0) {
+    const fresh = createDefaultMermaidTab();
+    state.tabs = [fresh];
+    state.activeTabId = fresh.id;
+  } else if (state.activeTabId === tabId) {
+    const nextIdx = Math.max(0, idx - 1);
+    state.activeTabId = state.tabs[nextIdx].id;
+  }
+
+  persistMermaidTabsState();
+  renderMermaidTabs();
+  setActiveMermaidTab(state.activeTabId);
+}
+
 window.__diagramState = { scale: 1, tx: 0, ty: 0, isHandMode: false, isPanning: false, startX: 0, startY: 0 };
 
 function showDiagramView(tool) {
@@ -1909,6 +2434,9 @@ function initMermaidDiagramEditor() {
   const container = document.getElementById('diagram-monaco-container');
   if (!container) return;
 
+  getMermaidTabsState();
+  renderMermaidTabs();
+
   // Reset state
   window.__diagramState = { scale: 1, tx: 0, ty: 0, isHandMode: false, isPanning: false, startX: 0, startY: 0 };
 
@@ -1919,12 +2447,16 @@ function initMermaidDiagramEditor() {
   const handBtn = document.getElementById('diagram-hand-btn');
   const downloadBtn = document.getElementById('diagram-download-png-btn');
   const copyCodeBtn = document.getElementById('diagram-copy-code-btn');
+  const openBtn = document.getElementById('diagram-open-btn');
+  const saveBtn = document.getElementById('diagram-save-btn');
   if (zoomInBtn) zoomInBtn.onclick = diagramZoomIn;
   if (zoomOutBtn) zoomOutBtn.onclick = diagramZoomOut;
   if (zoomResetBtn) zoomResetBtn.onclick = diagramZoomReset;
   if (handBtn) handBtn.onclick = diagramToggleHandMode;
   if (downloadBtn) downloadBtn.onclick = downloadDiagramPng;
   if (copyCodeBtn) copyCodeBtn.onclick = diagramCopyCode;
+  if (openBtn) openBtn.onclick = openMermaidFilesIntoTabs;
+  if (saveBtn) saveBtn.onclick = saveActiveMermaidTabAsMmd;
 
   const detachBtn = document.getElementById('diagram-detach-btn');
   if (detachBtn) detachBtn.onclick = openDiagramDetachWindow;
@@ -1935,11 +2467,16 @@ function initMermaidDiagramEditor() {
     window.__diagramEventsAttached = true;
   }
 
-  // Render preview immediately with whatever code we have — don't wait for Monaco
-  renderMermaidDiagramPreview(getDiagramCode());
+  // Render preview immediately with active tab content — don't wait for Monaco
+  const activeTab = getActiveMermaidTab();
+  localStorage.setItem(MERMAID_DETACH_CODE_KEY, activeTab ? activeTab.code : '');
+  renderMermaidDiagramPreview(activeTab ? activeTab.code : getDiagramCode());
 
   // If Monaco editor already exists, just refresh its layout and return
   if (window.__monaco_diagram_editor) {
+    if (activeTab && window.__monaco_diagram_editor.getValue() !== activeTab.code) {
+      window.__monaco_diagram_editor.setValue(activeTab.code);
+    }
     window.__monaco_diagram_editor.layout();
     return;
   }
@@ -1952,7 +2489,7 @@ function initMermaidDiagramEditor() {
       font-size:13px; line-height:1.5; padding:12px; box-sizing:border-box;
       background:var(--vscode-editor-bg); color:var(--vscode-foreground);
       tab-size:2;
-    ">${DEFAULT_MERMAID_CODE}</textarea>
+    ">${activeTab ? activeTab.code : DEFAULT_MERMAID_CODE}</textarea>
   `;
 
   // Live preview from textarea while Monaco loads
@@ -1962,6 +2499,7 @@ function initMermaidDiagramEditor() {
     ta.addEventListener('input', () => {
       clearTimeout(fallbackDebounce);
       fallbackDebounce = setTimeout(() => {
+        updateActiveMermaidTabCode(ta.value);
         renderMermaidDiagramPreview(ta.value);
       }, 300);
     });
@@ -1972,7 +2510,7 @@ function initMermaidDiagramEditor() {
     if (window.__monaco_diagram_editor) return; // guard double-init
 
     // Capture the current code before replacing textarea
-    const currentCode = ta ? ta.value : DEFAULT_MERMAID_CODE;
+    const currentCode = ta ? ta.value : (activeTab ? activeTab.code : DEFAULT_MERMAID_CODE);
 
     container.innerHTML = '<div id="monaco-diagram" style="width:100%;height:100%;"></div>';
     const editorEl = document.getElementById('monaco-diagram');
@@ -1996,8 +2534,8 @@ function initMermaidDiagramEditor() {
       clearTimeout(monacoDebounce);
       monacoDebounce = setTimeout(() => {
         const code = window.__monaco_diagram_editor.getValue();
+        updateActiveMermaidTabCode(code);
         renderMermaidDiagramPreview(code);
-        localStorage.setItem('__mermaid_detach_code__', code);
       }, 300);
     });
 
@@ -2008,7 +2546,9 @@ function initMermaidDiagramEditor() {
         clearTimeout(monacoDebounce);
         monacoDebounce = setTimeout(() => {
           if (window.__monaco_diagram_editor) {
-            renderMermaidDiagramPreview(window.__monaco_diagram_editor.getValue());
+            const code = window.__monaco_diagram_editor.getValue();
+            updateActiveMermaidTabCode(code);
+            renderMermaidDiagramPreview(code);
           }
         }, 300);
       });
@@ -2016,6 +2556,107 @@ function initMermaidDiagramEditor() {
   }).catch((err) => {
     console.warn('Monaco failed to load for diagram view:', err);
   });
+}
+
+async function openMermaidFilesIntoTabs() {
+  if (!window.electronAPI || typeof window.electronAPI.openMermaidFiles !== 'function') {
+    showError('Open is not available in this environment');
+    return;
+  }
+
+  try {
+    const files = await window.electronAPI.openMermaidFiles();
+    if (!Array.isArray(files) || files.length === 0) return;
+
+    const state = getMermaidTabsState();
+    let activateTabId = null;
+    let addedTabs = 0;
+
+    files.forEach((file) => {
+      if (!file || !file.path) return;
+      const normalized = normalizePathForCompare(file.path);
+      const existing = state.tabs.find((tab) => normalizePathForCompare(tab.path) === normalized);
+      if (existing) {
+        return;
+      }
+
+      const tab = {
+        ...createMermaidTab(
+          file.name || basenameFromPath(file.path),
+          typeof file.content === 'string' ? file.content : '',
+          file.path,
+        ),
+      };
+
+      state.tabs.push(tab);
+      activateTabId = tab.id;
+      addedTabs += 1;
+    });
+
+    if (!activateTabId) return;
+
+    state.activeTabId = activateTabId;
+    persistMermaidTabsState();
+    renderMermaidTabs();
+    setActiveMermaidTab(activateTabId);
+
+    if (addedTabs > 0) {
+      showSuccess(`Opened ${addedTabs} Mermaid file${addedTabs > 1 ? 's' : ''}`);
+    }
+  } catch (err) {
+    console.error('Failed to open Mermaid files:', err);
+    showError('Failed to open Mermaid files');
+  }
+}
+
+async function saveActiveMermaidTabAsMmd({ saveAs = true } = {}) {
+  if (!window.electronAPI || typeof window.electronAPI.saveMermaidFile !== 'function') {
+    showError('Save is not available in this environment');
+    return;
+  }
+
+  const state = getMermaidTabsState();
+  const active = getActiveMermaidTab();
+  if (!active) return;
+
+  const code = getDiagramCode();
+  active.code = code;
+
+  if (!saveAs && active.path && typeof window.electronAPI.saveTextFile === 'function') {
+    await window.electronAPI.saveTextFile({ path: active.path, content: code });
+    active.savedCode = code;
+    active.isDirty = false;
+    persistMermaidTabsState();
+    renderMermaidTabs();
+    setActiveMermaidTab(active.id);
+    showSuccess(`Saved ${active.title}`);
+    return;
+  }
+
+  const defaultPath = active.path || active.title || 'diagram.mmd';
+
+  try {
+    const result = await window.electronAPI.saveMermaidFile({
+      defaultPath,
+      content: code,
+    });
+
+    if (!result || result.canceled) return;
+
+    active.path = result.path || active.path;
+    active.title = result.name || basenameFromPath(active.path);
+    active.savedCode = code;
+    active.isDirty = false;
+    state.activeTabId = active.id;
+
+    persistMermaidTabsState();
+    renderMermaidTabs();
+    setActiveMermaidTab(active.id);
+    showSuccess(`Saved ${active.title}`);
+  } catch (err) {
+    console.error('Failed to save Mermaid file:', err);
+    showError('Failed to save Mermaid file');
+  }
 }
 
 async function renderMermaidDiagramPreview(code) {
@@ -2032,7 +2673,7 @@ async function renderMermaidDiagramPreview(code) {
   try {
     const mermaid = await loadMermaid();
     const theme = document.body.classList.contains('theme-dark') ? 'dark' : 'default';
-    mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'loose' });
+    mermaid.initialize(getMermaidConfig(theme));
 
     // Use mermaid.run() — same in-place DOM approach used by markdown preview
     innerEl.innerHTML = `<div class="mermaid">${code.trim()}</div>`;
@@ -2228,6 +2869,6 @@ function diagramCopyCode() {
 
 function openDiagramDetachWindow() {
   const code = getDiagramCode();
-  localStorage.setItem('__mermaid_detach_code__', code || '');
+  localStorage.setItem(MERMAID_DETACH_CODE_KEY, code || '');
   window.electronAPI.openDiagramWindow();
 }

@@ -1,5 +1,6 @@
-const { app, BrowserWindow, ipcMain, nativeTheme } = require("electron");
+const { app, BrowserWindow, ipcMain, nativeTheme, dialog, Menu } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const { autoUpdater } = require("electron-updater");
 const { PluginManager } = require("../../plugin-manager.js");
 const StorageManager = require("./storage-manager.js");
@@ -46,6 +47,94 @@ function createWindow() {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+}
+
+function dispatchFileMenuAction(action) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("file-menu-action", action);
+  }
+}
+
+function setupApplicationMenu() {
+  const template = [
+    ...(process.platform === "darwin"
+      ? [{
+        label: app.name,
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          { role: "services" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "unhide" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      }]
+      : []),
+    {
+      label: "File",
+      submenu: [
+        {
+          label: "New",
+          accelerator: "CmdOrCtrl+N",
+          click: () => dispatchFileMenuAction("new"),
+        },
+        {
+          label: "Open...",
+          accelerator: "CmdOrCtrl+O",
+          click: () => dispatchFileMenuAction("open"),
+        },
+        { type: "separator" },
+        {
+          label: "Save",
+          accelerator: "CmdOrCtrl+S",
+          click: () => dispatchFileMenuAction("save"),
+        },
+        {
+          label: "Save As...",
+          accelerator: "Shift+CmdOrCtrl+S",
+          click: () => dispatchFileMenuAction("save-as"),
+        },
+        { type: "separator" },
+        { role: process.platform === "darwin" ? "close" : "quit" },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+    {
+      label: "Window",
+      submenu: [
+        { role: "minimize" },
+        { role: "zoom" },
+        ...(process.platform === "darwin" ? [{ type: "separator" }, { role: "front" }] : [{ role: "close" }]),
+      ],
+    },
+  ];
+
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
 }
 
 // Initialize plugin manager and storage
@@ -187,6 +276,143 @@ ipcMain.handle("clear-store", async (event, storeName) => {
   return storageManager.clearStore(storeName);
 });
 
+ipcMain.handle("open-mermaid-files", async () => {
+  const ownerWindow = BrowserWindow.getFocusedWindow() || mainWindow;
+
+  const result = await dialog.showOpenDialog(ownerWindow, {
+    title: "Open Mermaid Files",
+    properties: ["openFile", "multiSelections"],
+    filters: [
+      { name: "Mermaid Files", extensions: ["mmd", "mermaid", "txt"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+  });
+
+  if (result.canceled || !Array.isArray(result.filePaths) || result.filePaths.length === 0) {
+    return [];
+  }
+
+  const files = [];
+  for (const filePath of result.filePaths) {
+    try {
+      const content = fs.readFileSync(filePath, "utf8");
+      files.push({
+        path: filePath,
+        name: path.basename(filePath),
+        content,
+      });
+    } catch (error) {
+      console.error("Failed to read Mermaid file:", filePath, error);
+    }
+  }
+
+  return files;
+});
+
+ipcMain.handle("save-mermaid-file", async (event, payload = {}) => {
+  const ownerWindow = BrowserWindow.getFocusedWindow() || mainWindow;
+  const content = typeof payload.content === "string" ? payload.content : "";
+  const proposedPath = payload.defaultPath;
+
+  const saveResult = await dialog.showSaveDialog(ownerWindow, {
+    title: "Save Mermaid File",
+    defaultPath: proposedPath,
+    filters: [
+      { name: "Mermaid Files", extensions: ["mmd"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+    properties: ["createDirectory", "showOverwriteConfirmation"],
+  });
+
+  if (saveResult.canceled || !saveResult.filePath) {
+    return { canceled: true };
+  }
+
+  let targetPath = saveResult.filePath;
+  if (!targetPath.toLowerCase().endsWith(".mmd")) {
+    targetPath = `${targetPath}.mmd`;
+  }
+
+  fs.writeFileSync(targetPath, content, "utf8");
+  return {
+    canceled: false,
+    path: targetPath,
+    name: path.basename(targetPath),
+  };
+});
+
+ipcMain.handle("open-markdown-file", async () => {
+  const ownerWindow = BrowserWindow.getFocusedWindow() || mainWindow;
+
+  const result = await dialog.showOpenDialog(ownerWindow, {
+    title: "Open Markdown File",
+    properties: ["openFile"],
+    filters: [
+      { name: "Markdown Files", extensions: ["md", "markdown", "txt"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+  });
+
+  if (result.canceled || !Array.isArray(result.filePaths) || result.filePaths.length === 0) {
+    return null;
+  }
+
+  const filePath = result.filePaths[0];
+  const content = fs.readFileSync(filePath, "utf8");
+  return {
+    path: filePath,
+    name: path.basename(filePath),
+    content,
+  };
+});
+
+ipcMain.handle("save-markdown-file", async (event, payload = {}) => {
+  const ownerWindow = BrowserWindow.getFocusedWindow() || mainWindow;
+  const content = typeof payload.content === "string" ? payload.content : "";
+  const proposedPath = payload.defaultPath;
+
+  const saveResult = await dialog.showSaveDialog(ownerWindow, {
+    title: "Save Markdown File",
+    defaultPath: proposedPath,
+    filters: [
+      { name: "Markdown Files", extensions: ["md"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+    properties: ["createDirectory", "showOverwriteConfirmation"],
+  });
+
+  if (saveResult.canceled || !saveResult.filePath) {
+    return { canceled: true };
+  }
+
+  let targetPath = saveResult.filePath;
+  if (!targetPath.toLowerCase().endsWith(".md")) {
+    targetPath = `${targetPath}.md`;
+  }
+
+  fs.writeFileSync(targetPath, content, "utf8");
+  return {
+    canceled: false,
+    path: targetPath,
+    name: path.basename(targetPath),
+  };
+});
+
+ipcMain.handle("save-text-file", async (event, payload = {}) => {
+  const filePath = payload.path;
+  const content = typeof payload.content === "string" ? payload.content : "";
+  if (!filePath) {
+    throw new Error("Missing file path for save-text-file");
+  }
+
+  fs.writeFileSync(filePath, content, "utf8");
+  return {
+    ok: true,
+    path: filePath,
+    name: path.basename(filePath),
+  };
+});
+
 // Open detached diagram window
 ipcMain.handle('open-diagram-window', async () => {
   if (diagramDetachWindow && !diagramDetachWindow.isDestroyed()) {
@@ -227,6 +453,7 @@ ipcMain.handle('open-diagram-window', async () => {
 app.whenReady().then(() => {
   initializeApp();
   createWindow();
+  setupApplicationMenu();
   configureAutoUpdater();
 
   // Set dock icon on macOS if available (only when app is packaged)
