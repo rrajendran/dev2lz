@@ -44,7 +44,8 @@ A plain `cargo build` binary expects a dev server; add `--features tauri/custom-
 ```
 crates/dev2lz-core/   # all tools, theme engine, state store (no network code)
 src-tauri/            # Tauri shell: commands, window effects, dialogs
-ui/                   # HTML/CSS/JS glass UI (no bundler)
+ui/                   # HTML/CSS/JS glass UI (no bundler; vendor/ holds CodeMirror + Mermaid)
+tools/cm-bundle/      # rebuilds ui/vendor/codemirror.js (only needed to upgrade CodeMirror)
 docs/                 # migration plan, theme guide
 .github/workflows/    # rust.yml (macOS/Windows/Linux CI)
 ```
@@ -61,7 +62,7 @@ Themes are JSON files validated against `theme.schema.json`. Open Settings → *
 
 - Verified on macOS: fmt, clippy (`-D warnings`), 33 core tests, app launches and runs tools.
 - Windows and Linux: CI config only, not yet run.
-- Differences from Electron: no Monaco editor, Rust regex flavour (no look-around), `sqlformat` output may differ in detail, no SHA-3, no runtime-loaded JS plugins, diagram pop-out replaced by an Expand overlay, auto-update not ported.
+- Differences from Electron: CodeMirror 6 replaces Monaco (syntax highlighting, line numbers, folding, search; no IntelliSense), Rust regex flavour (no look-around), `sqlformat` output may differ in detail, no SHA-3, no runtime-loaded JS plugins, diagram pop-out replaced by an Expand overlay, auto-update not ported.
 
 ## Legacy Electron app
 

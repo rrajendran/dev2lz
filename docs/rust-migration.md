@@ -27,7 +27,7 @@ Electron loaded JS plugins at runtime. In Rust, tools are compiled into `dev2lz-
 
 All 13 categories from the Electron app are implemented in the core: formatters (JSON, YAML, XML, SQL, HTML, Markdown), file conversion (JSON/YAML/XML), generators (UUID, NanoID, JWT, password, lorem), case, whitespace, encoding/decoding, character transformations, cleanup, search/replace, numeric text, escaping, hashing (MD5, SHA-1/256/512, HMAC) and Mermaid diagrams. 33 core tests cover them.
 
-Known deviations (please review): no Monaco editor (plain text areas); regex uses Rust's `regex` flavour (no look-around/backreferences); SQL formatting uses `sqlformat`, so output can differ in detail; SHA-3 not included; the diagram pop-out window is replaced by an Expand overlay; auto-update is not ported.
+Known deviations (please review): CodeMirror 6 (bundled offline, ~0.6 MB) replaces Monaco: highlighting, line numbers, folding and search, but no IntelliSense; regex uses Rust's `regex` flavour (no look-around/backreferences); SQL formatting uses `sqlformat`, so output can differ in detail; SHA-3 not included; the diagram pop-out window is replaced by an Expand overlay; auto-update is not ported.
 
 ## Offline and privacy
 

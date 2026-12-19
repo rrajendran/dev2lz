@@ -43,7 +43,7 @@
       <section class="panes">
         <div class="pane glass">
           <div class="pane-label">Input</div>
-          <textarea id="input" spellcheck="false" placeholder="Paste or type here…"></textarea>
+          <div id="input" class="editor"></div>
         </div>
         <div class="pane glass">
           <div class="pane-label">Output
@@ -52,7 +52,7 @@
             <button id="swap-btn" class="mini" title="Move output to input">⇄</button>
             <button id="copy-btn" class="mini">Copy</button>
           </div>
-          <textarea id="output" spellcheck="false" readonly placeholder="Result appears here"></textarea>
+          <div id="output" class="editor"></div>
           <div id="preview" class="preview" hidden></div>
           <div id="error" class="error" hidden></div>
         </div>
@@ -109,6 +109,7 @@
 </div>
 
 <div id="toast" class="toast glass" hidden></div>
+<script src="vendor/codemirror.js"></script>
 <script src="vendor/mermaid.min.js"></script>
 <script src="app.js"></script>
 </body>

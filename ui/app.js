@@ -3,6 +3,17 @@ const inv = (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
 const $ = (id) => document.getElementById(id);
 const S = { tools: [], cats: [], themes: [], problems: [], favorites: [], recents: [], theme: 'system', tool: null, cat: null, view: 'tool', collapsed: new Set(), saveTimer: null, lastRender: null };
 
+const E = {};
+const LANGS = ['json', 'yaml', 'xml', 'sql', 'html', 'markdown'];
+function setupEditors() {
+  E.input = CM.createEditor({ parent: $('input'), placeholder: 'Paste or type here…', onChange: () => { schedSave(); clearTimeout(bind.t); bind.t = setTimeout(run, 250); } });
+  E.output = CM.createEditor({ parent: $('output'), readOnly: true, placeholder: 'Result appears here' });
+}
+function setLangs(t) {
+  const out = t.id.includes('-to-') ? t.id.split('-to-')[1] : t.mode;
+  E.input.setLang(t.id === 'mermaid-diagram' ? '' : t.mode);
+  E.output.setLang(t.id === 'mermaid-diagram' ? '' : LANGS.includes(out) ? out : '');
+}
 const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1600); }
 
@@ -100,19 +111,19 @@ function renderOptions(saved) {
 async function selectTool(id, opts = {}) {
   await flushSave();
   const t = toolById(id); if (!t) return;
-  S.tool = t; S.cat = t.category;
+  S.tool = t; S.cat = t.category; setLangs(t);
   $('tool-name').textContent = t.name; $('tool-desc').textContent = t.description;
   $('fav-btn').textContent = S.favorites.includes(id) ? '★' : '☆';
   const ed = await inv('get_editor', { id });
   renderOptions(ed && ed.params);
-  $('input').value = ed ? ed.input : ''; showResult(null);
+  E.input.value = ed ? ed.input : ''; showResult(null);
   showView('tool');
   inv('set_last_tool', { id }); S.recents = await inv('add_recent', { id }); renderMenu();
-  if ($('input').value) run(); $('input').focus();
+  if (E.input.value) run(); E.input.focus();
 }
 function showResult(r, error) {
   $('error').hidden = !error; $('error').textContent = error || '';
-  $('output').value = r ? r.output : '';
+  E.output.value = r ? r.output : '';
   const pv = $('preview'), exp = $('expand-btn'); S.lastRender = null;
   const kind = S.tool && S.tool.preview;
   const has = r && !error && kind !== 'none' && (r.rendered || kind === 'mermaid');
@@ -135,14 +146,14 @@ async function drawMermaid(el) {
 }
 async function run() {
   if (!S.tool) return;
-  try { showResult(await inv('run_tool', { id: S.tool.id, text: $('input').value, params: paramValues() })); }
+  try { showResult(await inv('run_tool', { id: S.tool.id, text: E.input.value, params: paramValues() })); }
   catch (e) { showResult(null, String(e)); }
   schedSave();
 }
 function schedSave() { clearTimeout(S.saveTimer); S.saveTimer = setTimeout(flushSave, 500); }
 async function flushSave() {
   clearTimeout(S.saveTimer); if (!S.tool) return;
-  await inv('save_editor', { id: S.tool.id, input: $('input').value, params: paramValues() });
+  await inv('save_editor', { id: S.tool.id, input: E.input.value, params: paramValues() });
 }
 
 /* ---------- overlays ---------- */
@@ -160,13 +171,13 @@ function pick(i) { const t = palItems[i]; if (t) { close('palette'); selectTool(
 /* ---------- events ---------- */
 function bind() {
   $('run-btn').onclick = run;
-  $('input').addEventListener('input', () => { schedSave(); clearTimeout(bind.t); bind.t = setTimeout(run, 250); });
-  $('clear-btn').onclick = () => { $('input').value = ''; showResult(null); schedSave(); };
-  $('copy-btn').onclick = async () => { await navigator.clipboard.writeText($('output').value); toast('Copied'); };
-  $('swap-btn').onclick = () => { $('input').value = $('output').value; run(); };
+  
+  $('clear-btn').onclick = () => { E.input.value = ''; showResult(null); schedSave(); };
+  $('copy-btn').onclick = async () => { await navigator.clipboard.writeText(E.output.value); toast('Copied'); };
+  $('swap-btn').onclick = () => { E.input.value = E.output.value; run(); };
   $('fav-btn').onclick = async () => { S.favorites = await inv('toggle_favorite', { id: S.tool.id }); $('fav-btn').textContent = S.favorites.includes(S.tool.id) ? '★' : '☆'; renderMenu(); };
-  $('open-btn').onclick = async () => { try { const f = await inv('open_text_file'); if (f) { $('input').value = f.text; run(); toast('Opened ' + f.name); } } catch (e) { toast(String(e)); } };
-  $('save-btn').onclick = async () => { try { const p = await inv('save_text_file', { suggested: S.tool.id + '.txt', text: $('output').value }); if (p) toast('Saved'); } catch (e) { toast(String(e)); } };
+  $('open-btn').onclick = async () => { try { const f = await inv('open_text_file'); if (f) { E.input.value = f.text; run(); toast('Opened ' + f.name); } } catch (e) { toast(String(e)); } };
+  $('save-btn').onclick = async () => { try { const p = await inv('save_text_file', { suggested: S.tool.id + '.txt', text: E.output.value }); if (p) toast('Saved'); } catch (e) { toast(String(e)); } };
   $('expand-btn').onclick = () => { open('expand'); drawPreview($('expand-body'), S.lastRender); };
   $('expand-close').onclick = () => close('expand');
   $('palette-btn').onclick = openPalette;
@@ -203,7 +214,7 @@ function bind() {
   if (b.platform !== 'macos') $('palette-btn').querySelector('kbd').textContent = 'Ctrl K';
   $('themes-dir').textContent = b.themes_dir;
   try { setSide(localStorage.getItem('side-collapsed') === '1'); } catch (_) {}
-  bind(); applyTheme(); renderProblems(); renderMenu();
+  setupEditors(); bind(); applyTheme(); renderProblems(); renderMenu();
   const first = b.last_tool && toolById(b.last_tool) ? b.last_tool : S.tools[0].id;
   await selectTool(first);
 })().catch((e) => { document.body.textContent = 'Failed to start: ' + e; });

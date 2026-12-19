@@ -79,3 +79,4 @@ playwright-report/
 /target
 src-tauri/gen/
 src-tauri/target
+tools/cm-bundle/node_modules/
