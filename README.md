@@ -19,7 +19,7 @@ The app is being migrated from Electron to **Rust + Tauri 2** (branch `rust-migr
 
 ## Features
 
-- 🔒 **Privacy-first**: all processing is local. No network calls, a strict CSP and a minimal capability set.
+- 🔒 **Privacy-first**: all processing is local. The only network use is the optional update check in Settings (off until you ask or enable it; sends no data). Strict CSP and a minimal capability set.
 - 🪟 **Liquid-glass UI**: translucent layered surfaces, blur, soft highlights, rounded shapes, smooth motion. Native vibrancy on macOS (Mica/Acrylic on Windows), CSS glass fallback on Linux.
 - 🎨 **JSON themes**: built-in Glass Light and Glass Dark, a System option, and user themes loaded at runtime. See [docs/themes.md](docs/themes.md).
 - ⌨️ **Keyboard-first**: Cmd/Ctrl+K palette, Cmd/Ctrl+Enter run, Cmd/Ctrl+O open, Cmd/Ctrl+S save, Esc close.
@@ -71,7 +71,8 @@ Removed from this branch. The last Electron state is tagged `electron-final` (`g
 ## Security
 
 - No telemetry or analytics.
-- No network calls in the Rust app.
+- The only network call is the opt-in update check (signed manifest from GitHub Releases, run in Rust; the webview has no network access).
+- Releases must be signed: add `TAURI_SIGNING_PRIVATE_KEY` (and `_PASSWORD`) repo secrets. The public key is in `tauri.conf.json`.
 - Webview limited to `core:default` permissions, with a strict CSP.
 
 ## Contributing

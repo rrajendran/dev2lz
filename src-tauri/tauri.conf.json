@@ -3,7 +3,9 @@
   "productName": "Dev2lz",
   "version": "0.2.0",
   "identifier": "com.dev2lz.app",
-  "build": { "frontendDist": "../ui" },
+  "build": {
+    "frontendDist": "../ui"
+  },
   "app": {
     "withGlobalTauri": true,
     "macOSPrivateApi": true,
@@ -31,6 +33,21 @@
     "targets": "all",
     "category": "DeveloperTool",
     "shortDescription": "Offline developer utilities with a liquid-glass UI",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCREQ0QkRBMzkyMkVCRjkKUldUNTZ5STUya3ZkNjJYR3Bsdkprb1lIUWh2R29jYjJMa2hrM2lwZThoVWlkMUVkVjlvVkFIb08K",
+      "endpoints": [
+        "https://github.com/rrajendran/dev2lz/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

@@ -16,7 +16,7 @@
     </button>
     <nav id="menu" class="menu" aria-label="Tools"></nav>
     <div class="side-foot">
-      <button id="nav-settings" class="menu-item"><span class="ico">⚙</span><span class="lbl">Settings</span></button>
+      <button id="nav-settings" class="menu-item" title="Settings (⌘, / Ctrl+,)"><span class="ico">⚙</span><span class="lbl">Settings</span><kbd class="lbl">⌘,</kbd></button>
     </div>
   </aside>
 
@@ -86,8 +86,18 @@
           </div>
         </section>
         <section class="card glass">
+          <h3>Updates</h3>
+          <p class="muted small">Dev2lz is offline by default. Checking for updates is the only thing that contacts the network, it only happens when you ask (or turn on automatic updates below), and nothing about you or your data is sent.</p>
+          <div class="actions">
+            <button id="upd-check" class="pill-btn">Check for updates</button>
+            <button id="upd-install" class="pill-btn primary" hidden>Install and restart</button>
+          </div>
+          <p id="upd-status" class="muted small"></p>
+          <label class="check"><input type="checkbox" id="upd-auto"> Check on launch and install updates automatically</label>
+        </section>
+        <section class="card glass">
           <h3>Privacy</h3>
-          <p class="muted small">Dev2lz makes no network requests and has no telemetry. Inputs, options and the last tool are stored locally in the app data folder.</p>
+          <p class="muted small">Dev2lz has no telemetry and makes no network requests other than the update check you choose to run. Inputs, options and the last tool are stored locally in the app data folder.</p>
         </section>
       </div>
     </section>

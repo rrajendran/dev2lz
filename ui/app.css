@@ -170,3 +170,9 @@ body.dark .menu-item:hover{background:rgba(255,255,255,.1)}
 /* generators: no input pane */
 body.no-input #input-pane,body.no-input #open-btn,body.no-input #clear-btn,body.no-input #swap-btn{display:none}
 body.no-input .panes{grid-template-columns:1fr}
+
+/* settings entry: bigger cog + shortcut hint; update controls */
+.side-foot .ico{font-size:24px;width:1.3em}
+.side-collapsed .side-foot .ico{font-size:26px}
+.side-foot .menu-item kbd{margin-left:auto}
+label.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}

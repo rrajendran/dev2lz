@@ -203,11 +203,36 @@ function bind() {
     if (e.key === 'Escape') document.querySelectorAll('.overlay').forEach((o) => (o.hidden = true));
     else if (m && e.key === 'Enter') { run(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 'k') { openPalette(); e.preventDefault(); }
+    else if (m && e.key === ',') { $('nav-settings').click(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 'b') { $('side-toggle').click(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 'o') { $('open-btn').click(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 's') { $('save-btn').click(); e.preventDefault(); }
   });
   window.addEventListener('beforeunload', flushSave);
+}
+
+/* ---------- updates (opt-in; the only network use) ---------- */
+let pendingUpdate = null;
+async function checkUpdates({ auto = false } = {}) {
+  const st = $('upd-status'); st.textContent = 'Checking…'; $('upd-install').hidden = true;
+  try {
+    const u = await inv('check_update');
+    if (!u) { st.textContent = 'You are on the latest version.'; return; }
+    pendingUpdate = u; st.textContent = `Version ${u.version} is available (you have ${u.current}).`;
+    if (auto) return installUpdate();
+    $('upd-install').hidden = false;
+  } catch (e) { st.textContent = 'Update check failed: ' + e; }
+}
+async function installUpdate() {
+  $('upd-status').textContent = 'Downloading and installing…'; $('upd-install').disabled = true;
+  try { await inv('install_update'); } catch (e) { $('upd-status').textContent = 'Install failed: ' + e; $('upd-install').disabled = false; }
+}
+function bindUpdates() {
+  $('upd-check').onclick = () => checkUpdates();
+  $('upd-install').onclick = installUpdate;
+  const a = $('upd-auto'); a.checked = localStorage.getItem('auto-update') === '1';
+  a.onchange = () => localStorage.setItem('auto-update', a.checked ? '1' : '0');
+  if (a.checked) checkUpdates({ auto: true });
 }
 
 (async function init() {
@@ -218,7 +243,7 @@ function bind() {
   if (b.platform !== 'macos') $('palette-btn').querySelector('kbd').textContent = 'Ctrl K';
   $('themes-dir').textContent = b.themes_dir;
   try { setSide(localStorage.getItem('side-collapsed') === '1'); } catch (_) {}
-  setupEditors(); bind(); applyTheme(); renderProblems(); renderMenu();
+  setupEditors(); bind(); bindUpdates(); applyTheme(); renderProblems(); renderMenu();
   const first = b.last_tool && toolById(b.last_tool) ? b.last_tool : S.tools[0].id;
   await selectTool(first);
 })().catch((e) => { document.body.textContent = 'Failed to start: ' + e; });

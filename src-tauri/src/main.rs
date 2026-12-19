@@ -18,6 +18,7 @@ use tauri::{
     Manager, State, WindowEvent,
 };
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::UpdaterExt;
 
 struct App {
     store: Mutex<Store>,
@@ -180,9 +181,45 @@ fn save_text_file(
     Ok(Some(path.display().to_string()))
 }
 
+#[derive(Serialize)]
+struct UpdateInfo {
+    version: String,
+    current: String,
+    notes: Option<String>,
+}
+
+/// The only network request the app can make, and only when the user asks for
+/// it (Settings > Updates). It fetches a signed manifest from GitHub Releases;
+/// no input, theme or usage data is sent.
+#[tauri::command]
+async fn check_update(handle: tauri::AppHandle) -> Res<Option<UpdateInfo>> {
+    let updater = handle.updater().map_err(err)?;
+    Ok(updater.check().await.map_err(err)?.map(|u| UpdateInfo {
+        version: u.version.clone(),
+        current: u.current_version.clone(),
+        notes: u.body.clone(),
+    }))
+}
+
+/// Download, verify the signature, install, then restart.
+#[tauri::command]
+async fn install_update(handle: tauri::AppHandle) -> Res<()> {
+    let updater = handle.updater().map_err(err)?;
+    let Some(update) = updater.check().await.map_err(err)? else {
+        return Err("Already up to date".into());
+    };
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(err)?;
+    handle.restart();
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             let cfg = app.path().app_config_dir()?;
@@ -218,7 +255,9 @@ fn main() {
             get_editor,
             clear_store,
             open_text_file,
-            save_text_file
+            save_text_file,
+            check_update,
+            install_update
         ])
         .build(tauri::generate_context!())
         .expect("error while building Dev2lz")
