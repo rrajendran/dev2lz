@@ -1,0 +1,24 @@
+{
+  "$schema": "https://dev2lz.app/schemas/theme.schema.json",
+  "id": "sunset-frost",
+  "name": "Sunset Frost",
+  "author": "You",
+  "kind": "light",
+  "colors": {
+    "text": "#3b1f2b",
+    "textMuted": "rgba(59, 31, 43, 0.58)",
+    "accent": "#f97316",
+    "accentText": "#ffffff",
+    "danger": "#be123c",
+    "success": "#15803d",
+    "border": "rgba(255, 255, 255, 0.7)",
+    "highlight": "rgba(255, 255, 255, 0.95)",
+    "shadow": "rgba(120, 40, 20, 0.2)",
+    "backdrop": ["#ffd1a9", "#ffb3c7", "#c9b6ff"]
+  },
+  "glass": { "blur": 36, "saturation": 1.8, "opacity": 0.38, "opacityStrong": 0.62, "noise": 0.03 },
+  "radius": { "sm": 14, "md": 22, "lg": 34, "pill": 999 },
+  "fonts": { "ui": "'Avenir Next', 'Segoe UI', sans-serif", "mono": "Menlo, Consolas, monospace", "sizeBase": 15 },
+  "spacing": { "unit": 4, "gap": 18, "pad": 22 },
+  "motion": { "durationMs": 340, "easing": "ease-out" }
+}

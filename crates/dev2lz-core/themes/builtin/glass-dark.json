@@ -1,0 +1,28 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "glass-dark",
+  "name": "Glass Dark",
+  "author": "Dev2lz",
+  "kind": "dark",
+  "colors": {
+    "text": "#eef2ff",
+    "textMuted": "rgba(238, 242, 255, 0.62)",
+    "accent": "#7aa2ff",
+    "accentText": "#0b1020",
+    "danger": "#ff6b8b",
+    "success": "#4ade9f",
+    "border": "rgba(255, 255, 255, 0.14)",
+    "highlight": "rgba(255, 255, 255, 0.28)",
+    "shadow": "rgba(0, 0, 0, 0.45)",
+    "backdrop": ["#1b2a6b", "#4b1d6e", "#0f4c5c", "#10142b"]
+  },
+  "glass": { "blur": 32, "saturation": 1.5, "opacity": 0.30, "opacityStrong": 0.50, "noise": 0.05 },
+  "radius": { "sm": 10, "md": 16, "lg": 26, "pill": 999 },
+  "fonts": {
+    "ui": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif",
+    "mono": "ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+    "sizeBase": 14
+  },
+  "spacing": { "unit": 4, "gap": 14, "pad": 18 },
+  "motion": { "durationMs": 260, "easing": "cubic-bezier(0.22, 1, 0.36, 1)" }
+}

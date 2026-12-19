@@ -1,0 +1,28 @@
+{
+  "$schema": "../theme.schema.json",
+  "id": "glass-light",
+  "name": "Glass Light",
+  "author": "Dev2lz",
+  "kind": "light",
+  "colors": {
+    "text": "#14213d",
+    "textMuted": "rgba(20, 33, 61, 0.60)",
+    "accent": "#3b82f6",
+    "accentText": "#ffffff",
+    "danger": "#e11d48",
+    "success": "#059669",
+    "border": "rgba(255, 255, 255, 0.65)",
+    "highlight": "rgba(255, 255, 255, 0.95)",
+    "shadow": "rgba(31, 38, 135, 0.18)",
+    "backdrop": ["#bfe3ff", "#e5d4ff", "#ffd9e8", "#d3f5e6"]
+  },
+  "glass": { "blur": 28, "saturation": 1.6, "opacity": 0.42, "opacityStrong": 0.66, "noise": 0.04 },
+  "radius": { "sm": 10, "md": 16, "lg": 26, "pill": 999 },
+  "fonts": {
+    "ui": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif",
+    "mono": "ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+    "sizeBase": 14
+  },
+  "spacing": { "unit": 4, "gap": 14, "pad": 18 },
+  "motion": { "durationMs": 260, "easing": "cubic-bezier(0.22, 1, 0.36, 1)" }
+}
