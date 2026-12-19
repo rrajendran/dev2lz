@@ -56,12 +56,18 @@ function renderMenu() {
     nav.appendChild(head);
     if (shut) continue;
     for (const t of g.tools) {
-      const b = document.createElement('button'); b.className = 'menu-item' + (S.view === 'tool' && S.tool && S.tool.id === t.id ? ' on' : '');
+      const b = document.createElement('button'); b.className = 'menu-item' + (S.view === 'tool' && S.tool && S.tool.id === t.id && g.id[0] !== '_' ? ' on' : '');
       b.textContent = t.name; b.title = t.description; b.onclick = () => selectTool(t.id); nav.appendChild(b);
     }
   }
   nav.scrollTop = keep;
   $('nav-settings').classList.toggle('on', S.view === 'settings');
+}
+function setSide(collapsed) {
+  document.body.classList.toggle('side-collapsed', collapsed);
+  const b = $('side-toggle'); b.textContent = collapsed ? '›' : '‹'; b.setAttribute('aria-expanded', String(!collapsed));
+  b.title = (collapsed ? 'Expand' : 'Collapse') + ' menu (Ctrl/Cmd+B)';
+  try { localStorage.setItem('side-collapsed', collapsed ? '1' : '0'); } catch (_) {}
 }
 function showView(v) {
   S.view = v; $('page-tool').hidden = v !== 'tool'; $('page-settings').hidden = v !== 'settings'; renderMenu();
@@ -164,6 +170,7 @@ function bind() {
   $('expand-btn').onclick = () => { open('expand'); drawPreview($('expand-body'), S.lastRender); };
   $('expand-close').onclick = () => close('expand');
   $('palette-btn').onclick = openPalette;
+  $('side-toggle').onclick = () => setSide(!document.body.classList.contains('side-collapsed'));
   $('nav-settings').onclick = () => showView('settings');
   $('themes-open').onclick = () => inv('open_themes_dir').catch((e) => toast(String(e)));
   $('themes-reload').onclick = async () => { await reloadThemes(); toast('Themes reloaded'); };
@@ -181,6 +188,7 @@ function bind() {
     if (e.key === 'Escape') document.querySelectorAll('.overlay').forEach((o) => (o.hidden = true));
     else if (m && e.key === 'Enter') { run(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 'k') { openPalette(); e.preventDefault(); }
+    else if (m && e.key.toLowerCase() === 'b') { $('side-toggle').click(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 'o') { $('open-btn').click(); e.preventDefault(); }
     else if (m && e.key.toLowerCase() === 's') { $('save-btn').click(); e.preventDefault(); }
   });
@@ -194,6 +202,7 @@ function bind() {
   if (b.platform === 'macos' || b.platform === 'windows') document.body.classList.add('native-blur');
   if (b.platform !== 'macos') $('palette-btn').querySelector('kbd').textContent = 'Ctrl K';
   $('themes-dir').textContent = b.themes_dir;
+  try { setSide(localStorage.getItem('side-collapsed') === '1'); } catch (_) {}
   bind(); applyTheme(); renderProblems(); renderMenu();
   const first = b.last_tool && toolById(b.last_tool) ? b.last_tool : S.tools[0].id;
   await selectTool(first);
