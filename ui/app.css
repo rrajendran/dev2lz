@@ -139,3 +139,7 @@ body.dark .menu-item:hover{background:rgba(255,255,255,.1)}
 
 .editor{flex:1;min-height:0;overflow:hidden}
 .editor .cm-editor{height:100%}
+
+/* settings cog a bit larger */
+.side-foot .ico{font-size:20px;width:1.3em;line-height:1}
+.side-collapsed .side-foot .ico{font-size:22px}
