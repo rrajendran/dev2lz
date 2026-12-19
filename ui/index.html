@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dev2lz</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app" class="shell">
+  <header class="bar glass" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region><span class="gem"></span>Dev2lz</div>
+    <button id="palette-btn" class="search glass-inset" title="Find a tool (Ctrl/Cmd+K)">
+      <span>Find a tool…</span><kbd>⌘K</kbd>
+    </button>
+    <div class="grow" data-tauri-drag-region></div>
+    <button id="settings-btn" class="pill-btn" title="Appearance &amp; settings">Appearance</button>
+  </header>
+
+  <nav class="cats" id="cats" aria-label="Categories"></nav>
+  <div class="chips" id="chips" aria-label="Tools"></div>
+
+  <main class="stage">
+    <section class="card glass tool-head">
+      <div>
+        <h1 id="tool-name">—</h1>
+        <p id="tool-desc" class="muted"></p>
+      </div>
+      <div class="actions">
+        <button id="fav-btn" class="pill-btn" title="Favourite">☆</button>
+        <button id="open-btn" class="pill-btn">Open</button>
+        <button id="save-btn" class="pill-btn">Save</button>
+        <button id="clear-btn" class="pill-btn">Clear</button>
+        <button id="run-btn" class="pill-btn primary">Run <kbd>⌘↵</kbd></button>
+      </div>
+    </section>
+
+    <section id="options" class="card glass options" hidden></section>
+
+    <section class="panes">
+      <div class="pane glass">
+        <div class="pane-label">Input</div>
+        <textarea id="input" spellcheck="false" placeholder="Paste or type here…"></textarea>
+      </div>
+      <div class="pane glass">
+        <div class="pane-label">Output
+          <span class="grow"></span>
+          <button id="expand-btn" class="mini" hidden>Expand</button>
+          <button id="swap-btn" class="mini" title="Move output to input">⇄</button>
+          <button id="copy-btn" class="mini">Copy</button>
+        </div>
+        <textarea id="output" spellcheck="false" readonly placeholder="Result appears here"></textarea>
+        <div id="preview" class="preview" hidden></div>
+        <div id="error" class="error" hidden></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="palette" class="overlay" hidden>
+  <div class="sheet glass">
+    <input id="palette-input" placeholder="Search tools…" autocomplete="off" spellcheck="false">
+    <ul id="palette-list"></ul>
+  </div>
+</div>
+
+<div id="settings" class="overlay" hidden>
+  <div class="sheet glass wide">
+    <div class="sheet-head"><h2>Appearance</h2><button id="settings-close" class="mini">Close</button></div>
+    <div class="swatches" id="swatches"></div>
+    <div class="row">
+      <button id="themes-open" class="pill-btn">Open themes folder</button>
+      <button id="themes-reload" class="pill-btn">Reload themes</button>
+    </div>
+    <p class="muted small">Themes are JSON files. Drop one in <code id="themes-dir"></code> and press Reload. Validated against <code>theme.schema.json.txt</code> in that folder.</p>
+    <div id="problems"></div>
+    <h3>Data</h3>
+    <div class="row">
+      <button class="pill-btn" data-clear="recents">Clear recents</button>
+      <button class="pill-btn" data-clear="favorites">Clear favourites</button>
+      <button class="pill-btn" data-clear="editor">Clear saved inputs</button>
+    </div>
+    <p class="muted small">Everything stays on this device. Dev2lz makes no network requests.</p>
+  </div>
+</div>
+
+<div id="expand" class="overlay" hidden>
+  <div class="sheet glass huge">
+    <div class="sheet-head"><h2>Preview</h2><button id="expand-close" class="mini">Close</button></div>
+    <div id="expand-body" class="preview big"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast glass" hidden></div>
+<script src="vendor/mermaid.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
