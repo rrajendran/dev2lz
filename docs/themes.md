@@ -1,12 +1,12 @@
 # Themes
 
-Themes are JSON files validated against `theme.schema.json`. Built-ins: **Glass Light** and **Glass Dark**. The Appearance sheet also offers **System**, which follows the OS light/dark setting.
+Themes are JSON files validated against `theme.schema.json`. Built-ins: **Glass Light** and **Glass Dark**. The Settings page also offers **System**, which follows the OS light/dark setting.
 
 ## Add your own
 
-1. Appearance → *Open themes folder* (created on first use; it also contains `theme.schema.json.txt` and `example-sunset.json.disabled`).
+1. Settings → *Open themes folder* (created on first use; it also contains `theme.schema.json.txt` and `example-sunset.json.disabled`).
 2. Copy the example, rename it to `something.json`, edit it.
-3. Appearance → *Reload themes*. Invalid files are listed with the validation errors and do not affect other themes. A user theme with a built-in's `id` overrides it.
+3. Settings → *Reload themes*. Invalid files are listed with the validation errors and do not affect other themes. A user theme with a built-in's `id` overrides it.
 
 ## Fields
 
