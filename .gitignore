@@ -80,3 +80,7 @@ playwright-report/
 src-tauri/gen/
 src-tauri/target
 tools/cm-bundle/node_modules/
+
+# GitHub config: ignore everything except workflows
+.github/*
+!.github/workflows/
