@@ -8,6 +8,7 @@ mod encoding;
 mod format;
 mod generate;
 mod hashing;
+mod jira;
 mod text;
 mod words;
 
@@ -240,6 +241,7 @@ pub fn registry() -> Vec<Tool> {
     let mut all = Vec::new();
     all.extend(format::tools());
     all.extend(convert::tools());
+    all.extend(jira::tools());
     all.extend(generate::tools());
     all.extend(text::tools());
     all.extend(encoding::tools());
