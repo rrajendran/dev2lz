@@ -44,7 +44,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCREQ0QkRBMzkyMkVCRjkKUldUNTZ5STUya3ZkNjJYR3Bsdkprb1lIUWh2R29jYjJMa2hrM2lwZThoVWlkMUVkVjlvVkFIb08K",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk3NkYxMjcyQ0FEQzZDRDUKUldUVmJOektjaEp2bDFhZDBiTmdtWWp5dlVwOUNJT3dCUU1yWnBWVXZ3c2VtNlFjQUp4MUFOTnoK",
       "endpoints": [
         "https://github.com/rrajendran/dev2lz/releases/latest/download/latest.json"
       ]
