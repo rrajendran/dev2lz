@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dev2lz</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app" class="shell">
+  <aside class="side glass" aria-label="Menu">
+    <div class="side-top" data-tauri-drag-region><span class="gem"></span><span class="lbl brand-name">Dev2lz</span><button id="side-toggle" class="mini icon" title="Collapse menu (Ctrl/Cmd+B)" aria-expanded="true" aria-controls="menu">‹</button></div>
+    <button id="palette-btn" class="search glass-inset" title="Find a tool (Ctrl/Cmd+K)">
+      <span class="ico">⌕</span><span class="lbl grow">Find a tool…</span><kbd class="lbl">⌘K</kbd>
+    </button>
+    <nav id="menu" class="menu" aria-label="Tools"></nav>
+    <div class="side-foot">
+      <button id="nav-settings" class="menu-item" title="Settings (⌘, / Ctrl+,)"><span class="ico">⚙</span><span class="lbl">Settings</span><kbd class="lbl">⌘,</kbd></button>
+    </div>
+  </aside>
+
+  <main class="page">
+    <div class="dragstrip" data-tauri-drag-region></div>
+
+    <section id="page-tool" class="stage">
+      <section class="card glass tool-head">
+        <div>
+          <h1 id="tool-name">—</h1>
+          <p id="tool-desc" class="muted"></p>
+        </div>
+        <div class="actions">
+          <button id="fav-btn" class="pill-btn" title="Favourite">☆</button>
+          <button id="open-btn" class="pill-btn">Open</button>
+          <button id="save-btn" class="pill-btn">Save</button>
+          <button id="clear-btn" class="pill-btn">Clear</button>
+          <button id="run-btn" class="pill-btn primary">Run <kbd>⌘↵</kbd></button>
+        </div>
+      </section>
+
+      <section id="options" class="card glass options" hidden></section>
+
+      <section class="panes">
+        <div class="pane glass" id="input-pane">
+          <div class="pane-label">Input</div>
+          <div id="input" class="editor"></div>
+        </div>
+        <div class="pane glass">
+          <div class="pane-label">Output
+            <span class="grow"></span>
+            <button id="expand-btn" class="mini" hidden>Expand</button>
+            <button id="swap-btn" class="mini" title="Move output to input">⇄</button>
+            <button id="copy-btn" class="mini">Copy</button>
+          </div>
+          <div id="output" class="editor"></div>
+          <div id="preview" class="preview" hidden></div>
+          <div id="error" class="error" hidden></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="page-settings" class="stage settings-page" hidden>
+      <section class="card glass tool-head">
+        <div><h1>Settings</h1><p class="muted">Appearance, themes and data. Everything stays on this device.</p></div>
+      </section>
+      <div class="settings-scroll">
+        <section class="card glass">
+          <h3>Appearance</h3>
+          <div class="swatches" id="swatches"></div>
+        </section>
+        <section class="card glass">
+          <h3>Custom themes</h3>
+          <p class="muted small">Themes are JSON files. Drop one in <code id="themes-dir"></code> and press Reload. They are validated against <code>theme.schema.json.txt</code> in that folder.</p>
+          <div class="row">
+            <button id="themes-open" class="pill-btn">Open themes folder</button>
+            <button id="themes-reload" class="pill-btn">Reload themes</button>
+          </div>
+          <div id="problems"></div>
+        </section>
+        <section class="card glass">
+          <h3>Data</h3>
+          <div class="row">
+            <button class="pill-btn" data-clear="recents">Clear recents</button>
+            <button class="pill-btn" data-clear="favorites">Clear favourites</button>
+            <button class="pill-btn" data-clear="editor">Clear saved inputs</button>
+          </div>
+        </section>
+        <section class="card glass">
+          <h3>Updates</h3>
+          <p class="muted small">Dev2lz is offline by default. Checking for updates is the only thing that contacts the network, it only happens when you ask (or turn on automatic updates below), and nothing about you or your data is sent.</p>
+          <div class="actions">
+            <button id="upd-check" class="pill-btn">Check for updates</button>
+            <button id="upd-install" class="pill-btn primary" hidden>Install and restart</button>
+          </div>
+          <p id="upd-status" class="muted small"></p>
+          <label class="check"><input type="checkbox" id="upd-auto"> Check on launch and install updates automatically</label>
+        </section>
+        <section class="card glass">
+          <h3>Privacy</h3>
+          <p class="muted small">Dev2lz has no telemetry and makes no network requests other than the update check you choose to run. Inputs, options and the last tool are stored locally in the app data folder.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="palette" class="overlay" hidden>
+  <div class="sheet glass">
+    <input id="palette-input" placeholder="Search tools…" autocomplete="off" spellcheck="false">
+    <ul id="palette-list"></ul>
+  </div>
+</div>
+
+<div id="expand" class="overlay" hidden>
+  <div class="sheet glass huge">
+    <div class="sheet-head"><h2>Preview</h2><button id="expand-close" class="mini">Close</button></div>
+    <div id="expand-body" class="preview big"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast glass" hidden></div>
+<script src="vendor/codemirror.js"></script>
+<script src="vendor/mermaid.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

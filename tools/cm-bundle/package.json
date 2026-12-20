@@ -1,0 +1,21 @@
+{
+  "name": "dev2lz-cm-bundle",
+  "private": true,
+  "description": "Builds ui/vendor/codemirror.js. Only needed when upgrading CodeMirror; the output is committed.",
+  "scripts": { "build": "esbuild entry.js --bundle --minify --format=iife --global-name=CM --legal-comments=none --outfile=../../ui/vendor/codemirror.js" },
+  "dependencies": {
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/lang-html": "^6.4.9",
+    "@codemirror/lang-json": "^6.0.1",
+    "@codemirror/lang-markdown": "^6.3.2",
+    "@codemirror/lang-sql": "^6.8.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.2",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/search": "^6.5.10",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.5",
+    "@lezer/highlight": "^1.2.1"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

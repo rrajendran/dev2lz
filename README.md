@@ -1,292 +1,86 @@
 # Dev2lz - Developer Utilities
 
-A fast, offline-first, privacy-preserving desktop app for developer utilities (converters, formatters, generators). Built with Electron.
+A fast, offline-first, privacy-preserving desktop app for developer utilities (converters, formatters, generators) on macOS, Windows and Linux.
+
+The app is being migrated from Electron to **Rust + Tauri 2** (branch `rust-migration`), with a liquid-glass UI and JSON themes. The Electron code was removed on this branch; it is preserved at tag `electron-final`. See [docs/rust-migration.md](docs/rust-migration.md) and [docs/themes.md](docs/themes.md).
 
 ![Dev2lz Screenshot](docs/screenshot.png)
 
+## Tools
+
+| Category | Tools |
+|---|---|
+| Formatters | JSON (indent 0 = minify), YAML, XML, SQL, HTML, Markdown (with preview), Mermaid diagrams (with preview) |
+| File conversion | JSON ↔ YAML, JSON ↔ XML |
+| Generators | UUID v4, NanoID, JWT encode (HS256) / decode, passwords, Lorem Ipsum |
+| Hashing | MD5, SHA-1, SHA-256, SHA-512, HMAC |
+| Encoding & decoding | Base64, URL, HTML entities, Unicode escapes, ASCII ↔ code points |
+| Case, whitespace, cleanup | Case conversion (12 styles), whitespace tools, character transformations, cleanup, search/replace, text ↔ numbers, escaping |
+
 ## Features
 
-### Converters
-- **JSON ↔ YAML ↔ XML** - Convert between data formats
-- **Base64** - Encode and decode Base64
-- **Case Converter** - Convert between upper, lower, camel, snake, kebab cases
+- 🔒 **Privacy-first**: all processing is local. The only network use is the optional update check in Settings (off until you ask or enable it; sends no data). Strict CSP and a minimal capability set.
+- 🪟 **Liquid-glass UI**: translucent layered surfaces, blur, soft highlights, rounded shapes, smooth motion. Native vibrancy on macOS (Mica/Acrylic on Windows), CSS glass fallback on Linux.
+- 🎨 **JSON themes**: built-in Glass Light and Glass Dark, a System option, and user themes loaded at runtime. See [docs/themes.md](docs/themes.md).
+- ⌨️ **Keyboard-first**: Cmd/Ctrl+K palette, Cmd/Ctrl+Enter run, Cmd/Ctrl+O open, Cmd/Ctrl+S save, Esc close.
+- 💾 **State persistence**: inputs, options and last tool are kept between sessions.
+- ⭐ **Favourites and recents**.
 
-### Formatters
-- **JSON Formatter** - Validate and beautify JSON
-- **XML Formatter** - Format and beautify XML
-- **SQL Formatter** - Format SQL queries
-- **HTML Formatter** - Beautify HTML
-- **Markdown Formatter** - Format Markdown text
+## Build and run (Rust)
 
-### Generators
-- **UUID Generator** - Generate UUIDs (v4)
-- **NanoID Generator** - Generate NanoIDs
-- **JWT Generator/Decoder** - Create and decode JWT tokens
-- **Hash Generator** - Generate MD5, SHA1, SHA256, SHA512 hashes
-- **Password Generator** - Generate secure random passwords
-- **Lorem Ipsum** - Generate placeholder text
-
-### Key Features
-- 🔒 **Privacy-first** - All processing happens locally, no network calls
-- 🎨 **Light & Dark themes** - Automatic theme detection with manual override
-- ⚡ **Fast & Lightweight** - Native performance with small footprint
-- ⌨️ **Keyboard-first** - Command palette (Cmd/Ctrl+K) and shortcuts
-- 💾 **State persistence** - Editor content preserved between sessions
-- ⭐ **Favorites** - Quick access to frequently used tools
-- 🔄 **Auto-updates** - Seamless updates with signed releases
-
-## Installation
-
-### Download
-
-Download the latest release for your platform:
-- **macOS**: [Dev2lz-x.x.x.dmg](https://github.com/dev2lz/dev2lz/releases)
-- **Windows**: [Dev2lz-x.x.x.exe](https://github.com/dev2lz/dev2lz/releases)
-- **Linux**: [Dev2lz-x.x.x.AppImage](https://github.com/dev2lz/dev2lz/releases)
-
-### Build from Source
+Prerequisites: Rust (stable; 1.92+), and on Linux `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`, `libxdo-dev`.
 
 ```bash
-# Clone the repository
-git clone https://github.com/dev2lz/dev2lz.git
-cd dev2lz
-
-# Install dependencies
-npm install
-
-# Run in development mode
-npm run dev
-
-# Build for production
-npm run build
+cargo test --workspace                       # core tests
+cargo install tauri-cli --version "^2" --locked
+cargo tauri dev                              # run
+cargo tauri build                            # bundle (dmg / msi / AppImage / deb)
 ```
 
-## Development
+A plain `cargo build` binary expects a dev server; add `--features tauri/custom-protocol` to embed the UI.
 
-### Prerequisites
-- Node.js 18+ (LTS recommended)
-- npm or yarn
-
-### Setup
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Build HTML templates (for production)
-npm run build:html
-
-# Run tests
-npm test
-
-# Run E2E tests
-npm run test:e2e
-
-# Lint code
-npm run lint
-```
-
-### Project Structure
+### Layout
 
 ```
-dev2lz/
-├── src/
-│   ├── main/                 # Electron main process
-│   │   ├── main.js          # Main entry point
-│   │   ├── preload.js       # Preload script (IPC bridge)
-│   │   └── storage-manager.js # SQLite storage
-│   └── renderer/            # Renderer process (UI)
-│       ├── views/           # HTML templates
-│       ├── styles/          # CSS files
-│       ├── app-state.js     # Application state
-│       └── renderer.js      # Main renderer logic
-├── plugins/                 # Plugin implementations
-│   ├── converters.js       # Converter tools
-│   ├── formatters.js       # Formatter tools
-│   └── generators.js       # Generator tools
-├── plugin-manager.js       # Plugin registry
-├── tests/                  # Test files
-│   ├── unit/              # Unit tests
-│   └── e2e/               # E2E tests
-├── build/                 # Build resources
-└── .github/              # CI/CD workflows
+crates/dev2lz-core/   # all tools, theme engine, state store (no network code)
+src-tauri/            # Tauri shell: commands, window effects, dialogs
+ui/                   # HTML/CSS/JS glass UI (no bundler; vendor/ holds CodeMirror + Mermaid)
+tools/cm-bundle/      # rebuilds ui/vendor/codemirror.js (only needed to upgrade CodeMirror)
+docs/                 # migration plan, theme guide
+.github/workflows/    # rust.yml (macOS/Windows/Linux CI)
 ```
 
-### Adding New Tools
+### Adding a tool
 
-Tools are defined as plugins. Here's an example:
+Add an entry to the registry in `crates/dev2lz-core/src/tools/` (id, name, category, params and a `fn(&Input) -> Result<Output, String>`), with tests. The UI builds its controls from the tool's metadata.
 
-```javascript
-// plugins/my-tools.js
-const myTool = {
-  id: "my-tool",
-  name: "My Tool",
-  category: "converter", // or "formatter", "generator"
-  description: "What this tool does",
-  inputs: [
-    { name: "input", type: "string" }
-  ],
-  outputs: [
-    { name: "output", type: "string" }
-  ],
-  run: async (input) => {
-    // Your tool logic here
-    return { output: processInput(input.input) };
-  }
-};
+## Themes
 
-module.exports = { myTool };
-```
+Themes are JSON files validated against `theme.schema.json`. Open Settings → *Open themes folder*, copy `example-sunset.json.disabled` to `something.json`, edit it and press *Reload themes*. Invalid files are listed with their errors. Details in [docs/themes.md](docs/themes.md).
 
-Then register it in `plugin-manager.js`:
+## Status
 
-```javascript
-const myTools = require("./plugins/my-tools.js");
+- Verified on macOS: fmt, clippy (`-D warnings`), 33 core tests, app launches and runs tools.
+- Windows and Linux: CI config only, not yet run.
+- Differences from Electron: CodeMirror 6 replaces Monaco (syntax highlighting, line numbers, folding, search; no IntelliSense), Rust regex flavour (no look-around), `sqlformat` output may differ in detail, no SHA-3, no runtime-loaded JS plugins, diagram pop-out replaced by an Expand overlay, auto-update not ported.
 
-registerBuiltInPlugins() {
-  Object.values(myTools).forEach((tool) => {
-    this.registerTool(tool);
-  });
-}
-```
+## Legacy Electron app
 
-## Building & Distribution
-
-### Platform-specific Builds
-
-```bash
-# macOS
-npm run build:mac
-
-# Windows
-npm run build:win
-
-# Linux
-npm run build:linux
-```
-
-### Code Signing
-
-#### macOS
-Set up environment variables:
-```bash
-export CSC_LINK=/path/to/certificate.p12
-export CSC_KEY_PASSWORD=your_password
-export APPLE_ID=your_apple_id
-export APPLE_ID_PASSWORD=app_specific_password
-```
-
-#### Windows
-Configure in electron-builder or set environment variables:
-```bash
-export WIN_CSC_LINK=/path/to/certificate.pfx
-export WIN_CSC_KEY_PASSWORD=your_password
-```
-
-### Release Process
-
-1. Update version in `package.json`
-2. Update `CHANGELOG.md`
-3. Create and push a git tag:
-   ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-4. GitHub Actions will automatically build and publish the release
-
-## Testing
-
-```bash
-# Run unit tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run E2E tests
-npm run test:e2e
-
-# Generate coverage report
-npm test -- --coverage
-```
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) for details.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## Architecture
-
-- **Main Process**: Minimal logic, handles app lifecycle, IPC, and storage
-- **Renderer Process**: UI logic, state management, tool execution
-- **Preload Script**: Secure IPC bridge between main and renderer
-- **Plugin System**: Modular architecture for tools
-- **Storage**: SQLite database for settings, favorites, and editor state
-- **Auto-update**: electron-updater with GitHub Releases
+Removed from this branch. The last Electron state is tagged `electron-final` (`git checkout electron-final`).
 
 ## Security
 
-- No telemetry or analytics by default
-- All processing happens locally
-- No external network calls (except for updates)
-- Context isolation and sandboxing enabled
-- Code signed releases for macOS and Windows
+- No telemetry or analytics.
+- The only network call is the opt-in update check (signed manifest from GitHub Releases, run in Rust; the webview has no network access).
+- Releases must be signed: add `TAURI_SIGNING_PRIVATE_KEY` (and `_PASSWORD`) repo secrets. The public key is in `tauri.conf.json`.
+- Webview limited to `core:default` permissions, with a strict CSP.
 
-## Keyboard Shortcuts
+## Contributing
 
-- **Cmd/Ctrl+K** - Open command palette
-- **Escape** - Close command palette
-- **Cmd/Ctrl+,** - Open settings (planned)
-- **Cmd/Ctrl+R** - Run current tool
-
-## Tech Stack
-
-- **Electron** - Cross-platform desktop framework
-- **HTML** - Template markup
-- **JSON Storage** - Lightweight file-based storage for settings and state
-- **Monaco Editor** - Code editor (planned)
-- **electron-updater** - Auto-update functionality
-- **Jest** - Unit testing
-- **Playwright** - E2E testing
-
-## Roadmap
-
-- [x] Core plugin system
-- [x] Basic UI with sidebar and command palette
-- [x] Theme system (light/dark)
-- [x] State persistence
-- [x] Favorites
-- [ ] Monaco Editor integration
-- [ ] Multi-tab editor
-- [ ] Plugin marketplace
-- [ ] Cloud sync (opt-in)
-- [ ] Localization
-- [ ] WCAG 2.1 AA compliance
+1. Fork and create a feature branch.
+2. Run `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`.
+3. Open a Pull Request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details
-
-## Acknowledgments
-
-- Built with [Electron](https://www.electronjs.org/)
-- Icons from system emojis (temporary)
-- Inspired by DevToys and other developer utility apps
-
-## Support
-
-- 📖 [Documentation](https://github.com/dev2lz/dev2lz/wiki)
-- 🐛 [Issue Tracker](https://github.com/dev2lz/dev2lz/issues)
-- 💬 [Discussions](https://github.com/dev2lz/dev2lz/discussions)
-
----
-
-Made with ❤️ for developers
+MIT License - see [LICENSE](LICENSE).
