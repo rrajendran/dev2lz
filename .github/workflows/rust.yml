@@ -1,9 +1,14 @@
 name: Rust
 
 on:
+  # PRs cover rust-migration; pushing to both would run every commit twice.
   push:
-    branches: [main, rust-migration]
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -29,4 +34,5 @@ jobs:
       - name: Bundle (smoke)
         run: |
           cargo install tauri-cli --version "^2" --locked
-          cargo tauri build --debug
+          # --no-bundle: compile only; bundling needs the updater signing key (release.yml only)
+          cargo tauri build --debug --no-bundle
